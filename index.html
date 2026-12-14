@@ -50,6 +50,16 @@
 
     <!-- TAB 1: WORKOUT MENU -->
     <section id="view-workout" class="space-y-4">
+      <!-- Pattern A/B Switcher -->
+      <div class="bg-white rounded-2xl p-2.5 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl" id="patternSwitcher">
+          <button type="button" data-pattern="A" class="pattern-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-[#0F291E] text-white shadow-sm">A：基礎</button>
+          <button type="button" data-pattern="B" class="pattern-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">B：刺激変化</button>
+          <button type="button" data-pattern="C" class="pattern-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900">C：回復週</button>
+        </div>
+        <div id="patternCycleBadge" class="text-[11px] font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg">パターンA・1週目（4週ごとに切替推奨）</div>
+      </div>
+
       <!-- Day Selector -->
       <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="dayTabs"></div>
 
@@ -101,6 +111,54 @@
           </button>
         </div>
         <div id="agentSummaryStats" class="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-white/15 text-center"></div>
+      </div>
+
+      <!-- 4-Indicator Comprehensive Coach Diagnosis Card -->
+      <div id="patternRotationCard" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border-2 border-emerald-200 space-y-3.5">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="rotationStatusPill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">今週のコーチ総合診断</span>
+              <span id="rotationWeekText" class="text-xs font-semibold text-slate-500"></span>
+            </div>
+            <h3 id="coachVerdictTitle" class="text-base sm:text-lg font-bold text-slate-900 mt-1.5">診断中...</h3>
+            <p id="rotationAdviceText" class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed"></p>
+          </div>
+        </div>
+
+        <!-- 4 Objective Indicators -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="coachMetricsGrid">
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <div class="text-[11px] text-slate-500">① 負荷の伸び</div>
+            <div id="metricLoadVal" class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5 tabular-nums">—</div>
+            <div id="metricLoadSub" class="text-[10px] text-slate-500 mt-0.5">記録待ち</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <div class="text-[11px] text-slate-500">② 疲労・きつい率</div>
+            <div id="metricFatigueVal" class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5 tabular-nums">—</div>
+            <div id="metricFatigueSub" class="text-[10px] text-slate-500 mt-0.5">直近1週間</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <div class="text-[11px] text-slate-500">③ 継続週数</div>
+            <div id="metricWeekVal" class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5 tabular-nums">—</div>
+            <div id="metricWeekSub" class="text-[10px] text-slate-500 mt-0.5">4週目安</div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <div class="text-[11px] text-slate-500">④ 減量トレンド</div>
+            <div id="metricWeightVal" class="text-xs sm:text-sm font-bold text-slate-900 mt-0.5 tabular-nums">—</div>
+            <div id="metricWeightSub" class="text-[10px] text-slate-500 mt-0.5">目標 −0.6kg/週</div>
+          </div>
+        </div>
+
+        <!-- Boredom Signal + Apply Verdict Action -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <button type="button" id="boredToggleBtn" class="px-3 py-2 rounded-xl border text-xs font-bold transition bg-white text-slate-600 border-slate-200 hover:bg-slate-50">
+            💭 ちょっと飽きてきた：OFF
+          </button>
+          <button type="button" id="switchPatternFromAgentBtn" class="px-4 py-2 rounded-xl bg-[#0F291E] hover:bg-[#184532] text-white text-xs font-bold transition">
+            コーチの提案どおり設定する
+          </button>
+        </div>
       </div>
 
       <div id="agentProposalList" class="space-y-3"></div>
@@ -749,6 +807,760 @@
     }
   ];
 
+  // Pattern B: Fresh stimulus & golf/free-weight progression (4-week rotation)
+  const PROGRAM_DAYS_B = [
+    {
+      id: 'day1',
+      badge: 'Day 1 (B)',
+      title: '下半身・スイングパワー＆お尻強化',
+      duration: '目安 95〜105分',
+      desc: 'スミスマシン・スクワットと広めスタンスのレッグプレスで刺激を変え、ゴルフの地面反力と代謝を一段引き上げます。',
+      exercises: [
+        {
+          id: 'b_d1_smithsquat',
+          name: 'スミスマシン・スクワット',
+          muscle: '太もも全体・お尻・体幹',
+          tag: '減量・代謝',
+          initialWeight: 30,
+          stepKg: 5,
+          targetReps: 10,
+          repRange: '8–10回',
+          targetSets: 3,
+          restSec: 120,
+          videoId: 'LBFcD3ZKIeU',
+          videoLabel: '初心者向けスミスマシンスクワット解説',
+          formTip: '初期目安30kg（バー重量込み）。バーよりやや前に足を置き、胸を張ってお尻を後ろへ引くようにしゃがみます。'
+        },
+        {
+          id: 'b_d1_legpress_wide',
+          name: 'レッグプレス（ワイドスタンス）',
+          muscle: '内もも・お尻・太もも',
+          tag: 'ゴルフ安定',
+          initialWeight: 45,
+          stepKg: 5,
+          targetReps: 12,
+          repRange: '10–12回',
+          targetSets: 3,
+          restSec: 90,
+          videoId: '7_qPg97ys4g',
+          videoLabel: '初心者向けレッグプレス解説',
+          formTip: '初期目安45kg。足幅を肩幅より広め・つま先やや外向きに置くことで、ゴルフの踏ん張りに効く内転筋とお尻を刺激します。'
+        },
+        {
+          id: 'b_d1_legcurl_heavy',
+          name: 'プローンレッグカール（8–10回重め）',
+          muscle: 'ハムストリング（もも裏）',
+          tag: 'ゴルフ安定',
+          initialWeight: 22.5,
+          stepKg: 2.5,
+          targetReps: 10,
+          repRange: '8–10回',
+          targetSets: 3,
+          restSec: 75,
+          videoId: '_M7Z6R8MjGM',
+          videoLabel: 'プローンレッグカール使い方',
+          formTip: '初期目安22.5kg。パターンAより少し重め・回数少なめで筋力アップを狙います。戻す動作を2秒かけて丁寧に。'
+        },
+        {
+          id: 'b_d1_abdadd',
+          name: 'アブダクション／アダクション',
+          muscle: 'お尻横・内もも（股関節）',
+          tag: 'ゴルフ安定',
+          initialWeight: 25,
+          stepKg: 5,
+          targetReps: 15,
+          repRange: '各12–15回',
+          targetSets: 3,
+          restSec: 60,
+          videoId: 'KpcDmC9cflA',
+          videoLabel: 'アブダクション／アダクション解説',
+          formTip: '初期目安25kg。開いた位置／閉じた位置で1秒止める（ピークコントラクション）と刺激が大きく変わります。'
+        },
+        {
+          id: 'b_d1_lowerback',
+          name: 'ローワーバック',
+          muscle: '脊柱起立筋（腰背部）',
+          tag: 'ゴルフ安定',
+          initialWeight: 22.5,
+          stepKg: 2.5,
+          targetReps: 12,
+          repRange: '10–12回',
+          targetSets: 3,
+          restSec: 60,
+          videoId: 'mGZbTlBsfFw',
+          videoLabel: '初心者向けローワーバック解説',
+          formTip: '初期目安22.5kg。反りすぎず一直線で1秒キープして戻すことで、18ホール崩れない前傾耐性を作ります。'
+        },
+        {
+          id: 'b_d1_cardio',
+          name: '有酸素マシン（緩急ウォーキング／バイク）',
+          muscle: '脂肪燃焼・心肺機能',
+          tag: '減量・代謝',
+          isCardio: true,
+          initialWeight: 25,
+          stepKg: 5,
+          targetReps: 1,
+          repRange: '25分',
+          targetSets: 1,
+          restSec: 60,
+          videoId: '',
+          videoLabel: '',
+          formTip: '3分普通ペース＋1分やや速め（または傾斜アップ）を繰り返すと飽きにくく脂肪燃焼効率が上がります。'
+        }
+      ]
+    },
+    {
+      id: 'day2',
+      badge: 'Day 2 (B)',
+      title: '胸・肩・フリーウェイト挑戦＆腹筋',
+      duration: '目安 95〜105分',
+      desc: 'ベンチプレスとインクラインダンベルプレスを導入し、マシンとは違う体幹の連動と左右バランスを鍛えます。',
+      exercises: [
+        {
+          id: 'b_d2_benchpress',
+          name: 'ベンチプレス（バーベル）',
+          muscle: '大胸筋・肩前・二の腕',
+          tag: '減量・代謝',
+          initialWeight: 30,
+          stepKg: 2.5,
+          targetReps: 10,
+          repRange: '8–10回',
+          targetSets: 3,
+          restSec: 120,
+          videoId: 'gw_uE7D3v8w',
+          videoLabel: 'JOYFIT公式 正しいベンチプレス講座',
+          formTip: '初期目安30kg（バー20kg＋左右5kg）。セーフティバーを必ず設定し、肩甲骨を寄せて胸の高い位置へ下ろします。'
+        },
+        {
+          id: 'b_d2_inclinedb',
+          name: 'インクラインダンベルプレス',
+          muscle: '大胸筋上部・左右バランス',
+          tag: 'ゴルフ安定',
+          initialWeight: 8,
+          stepKg: 2,
+          targetReps: 12,
+          repRange: '10–12回',
+          targetSets: 3,
+          restSec: 90,
+          videoId: 'YMdaCF9SAoE',
+          videoLabel: '初心者向けインクラインダンベルプレス',
+          formTip: '初期目安：片手8kg（重量欄には片手分を入力）。ベンチを30〜45度に立て、左右均等に押し上げて肩の安定感を養います。'
+        },
+        {
+          id: 'b_d2_military_heavy',
+          name: 'ミリタリープレス（8–10回重め）',
+          muscle: '三角筋（肩全体）',
+          tag: 'ゴルフ安定',
+          initialWeight: 17.5,
+          stepKg: 2.5,
+          targetReps: 10,
+          repRange: '8–10回',
+          targetSets: 3,
+          restSec: 90,
+          videoId: 'UGp58eMDJI0',
+          videoLabel: 'FIT-EASY公式 ショルダープレス',
+          formTip: '初期目安17.5kg。パターンAより少し重めで筋力アップ。腰が反らないようお腹を締めて押し上げます。'
+        },
+        {
+          id: 'b_d2_lateral',
+          name: 'ラテラルレイズ（スロー戻し）',
+          muscle: '三角筋中部（肩側面）',
+          tag: '減量・代謝',
+          initialWeight: 10,
+          stepKg: 2.5,
+          targetReps: 12,
+          repRange: '12–15回',
+          targetSets: 3,
+          restSec: 60,
+          videoId: 'PAJKTZfUMAM',
+          videoLabel: 'FIT-EASY公式 ラテラルレイズ',
+          formTip: '初期目安10kg。上げた後に3秒かけてゆっくり下ろすことで、同じ重さでも全く違う効き方になります。'
+        },
+        {
+          id: 'b_d2_dips',
+          name: 'アシストディップチン（ディップス）',
+          muscle: '大胸筋下部・上腕三頭筋',
+          tag: 'アシスト式',
+          isAssist: true,
+          initialWeight: 45,
+          stepKg: 5,
+          targetReps: 10,
+          repRange: '8–10回',
+          targetSets: 3,
+          restSec: 90,
+          videoId: 'g15rbatPXwc',
+          videoLabel: 'アシストディップチン使い方',
+          formTip: '初期目安アシスト45kg（パターンAより5kg補助を減らしてステップアップ）。肩を下げて丁寧に行います。'
+        },
+        {
+          id: 'b_d2_abdominal',
+          name: 'アブドミナル',
+          muscle: '腹直筋（腹筋）',
+          tag: '体幹回旋',
+          initialWeight: 22.5,
+          stepKg: 2.5,
+          targetReps: 12,
+          repRange: '10–12回',
+          targetSets: 3,
+          restSec: 60,
+          videoId: 'gWLMZ6Dn5eY',
+          videoLabel: 'FIT-EASY公式 アブドミナル',
+          formTip: '初期目安22.5kg。丸めきった位置で息を吐き切って1秒止めると腹圧コントロール力が上がります。'
+        },
+        {
+          id: 'b_d2_cardio',
+          name: '有酸素マシン（バイク／トレッドミル）',
+          muscle: '脂肪燃焼',
+          tag: '減量・代謝',
+          isCardio: true,
+          initialWeight: 20,
+          stepKg: 5,
+          targetReps: 1,
+          repRange: '20–25分',
+          targetSets: 1,
+          restSec: 60,
+          videoId: '',
+          videoLabel: '',
+          formTip: '心拍数120〜135目安で20〜25分。Day 1が歩きならDay 2はバイクなど種目を変えると飽きにくいです。'
+        }
+      ]
+    },
+    {
+      id: 'day3',
+      badge: 'Day 3 (B)',
+      title: '背中・抗回旋コア＆ゴルフ軸強化',
+      duration: '目安 100〜110分',
+      desc: '逆手ラットプルと「スタンディング・パロフプレス（抗回旋）」を取り入れ、インパクトでブレない強い体幹を作ります。',
+      exercises: [
+        {
+          id: 'b_d3_latpull_under',
+          name: 'ラットプルダウン（逆手／アンダーグリップ）',
+          muscle: '広背筋下部・力こぶ',
+          tag: 'ゴルフ安定',
+          initialWeight: 30,
+          stepKg: 5,
+          targetReps: 10,
+          repRange: '10–12回',
+          targetSets: 3,
+          restSec: 90,
+          videoId: 'hSmvuwPJEWE',
+          videoLabel: '初心者向けラットプルダウン解説',
+          formTip: '初期目安30kg。手のひらを自分側に向けて肩幅で握り、みぞおち方向へ引くと脇の下〜背中下部に新しく効きます。'
+        },
+        {
+          id: 'b_d3_seatedrow_heavy',
+          name: 'シーテッドロー（ケーブル／8–10回重め）',
+          muscle: '広背筋・僧帽筋・姿勢保持',
+          tag: 'ゴルフ安定',
+          initialWeight: 22.5,
+          stepKg: 5,
+          targetReps: 10,
+          repRange: '8–10回',
+          targetSets: 3,
+          restSec: 90,
+          videoId: 'qgWZMqpr7A0',
+          videoLabel: '初心者向けシーテッドケーブルロウ解説',
+          formTip: '初期目安22.5kg。骨盤を立てたまま引き切り、肩甲骨を寄せて1秒静止してからゆっくり戻します。'
+        },
+        {
+          id: 'b_d3_chinning',
+          name: 'アシストディップチン（チンニング）',
+          muscle: '背中上部・握力',
+          tag: 'アシスト式',
+          isAssist: true,
+          initialWeight: 50,
+          stepKg: 5,
+          targetReps: 8,
+          repRange: '8–10回',
+          targetSets: 3,
+          restSec: 90,
+          videoId: 'arNjurWbtME',
+          videoLabel: 'FIT-EASY公式 アシストチンニング',
+          formTip: '初期目安アシスト50kg（パターンAより5kg補助減）。胸をバーに近づける意識で引き上げます。'
+        },
+        {
+          id: 'b_d3_pallof',
+          name: 'ケーブル・スタンディングパロフプレス',
+          muscle: '体幹抗回旋（スイング軸）',
+          tag: '体幹回旋',
+          initialWeight: 10,
+          stepKg: 2.5,
+          targetReps: 12,
+          repRange: '左右12回',
+          targetSets: 3,
+          restSec: 60,
+          videoId: 'uB1VHUkHFlc',
+          videoLabel: 'スタンディング・パロフプレス解説',
+          formTip: '初期目安10kg。ケーブルを横から引き、胸の前で両腕をまっすぐ前に押し出して2秒キープ。横ブレに耐える力がゴルフに直結します。'
+        },
+        {
+          id: 'b_d3_rotary_tempo',
+          name: 'ロータリートーソ（テンポ変化）',
+          muscle: '腹斜筋（回旋パワー）',
+          tag: '体幹回旋',
+          initialWeight: 17.5,
+          stepKg: 2.5,
+          targetReps: 12,
+          repRange: '左右10–12回',
+          targetSets: 3,
+          restSec: 45,
+          videoId: 'M1UiOaKCSmg',
+          videoLabel: 'ロータリートーソ基本編',
+          formTip: '初期目安17.5kg。「1秒で力強く捻り、3秒かけてゆっくり戻す」テンポに変えることでスイングのキレと安定性が伸びます。'
+        },
+        {
+          id: 'b_d3_legraise',
+          name: 'レッグレイズ',
+          muscle: '下腹部・腸腰筋',
+          tag: '体幹回旋',
+          isBodyweight: true,
+          initialWeight: 0,
+          stepKg: 0,
+          targetReps: 12,
+          repRange: '10–12回',
+          targetSets: 3,
+          restSec: 45,
+          videoId: 'si1ZQzEqab4',
+          videoLabel: '初心者向けレッグレイズ解説',
+          formTip: '慣れてきたら膝を少し伸ばし気味にして負荷をアップ。腰が反らない範囲でコントロールします。'
+        },
+        {
+          id: 'b_d3_golf',
+          name: 'FIT-GOLF または 有酸素マシン',
+          muscle: 'スイング軸定着・燃焼',
+          tag: 'ゴルフ安定',
+          isCardio: true,
+          initialWeight: 20,
+          stepKg: 5,
+          targetReps: 1,
+          repRange: '20分',
+          targetSets: 1,
+          restSec: 60,
+          videoId: '',
+          videoLabel: '',
+          formTip: 'パロフプレス直後に打つと体幹の芯を感じやすくなります。7番アイアンで方向性をチェックしましょう。'
+        }
+      ]
+    },
+    {
+      id: 'day4',
+      badge: 'Day 4 (B)',
+      title: 'ゴルフ特化・左右差リセット＆燃焼',
+      duration: '目安 95〜115分',
+      desc: '胸郭ストレッチと体幹360度強化で左右差を整え、FIT-GOLFと有酸素で仕上げる週末向けコンディショニング日。',
+      exercises: [
+        {
+          id: 'b_d4_legpress_high',
+          name: 'レッグプレス（ハイレップ燃焼）',
+          muscle: '下半身全体・持久力',
+          tag: '減量・代謝',
+          initialWeight: 35,
+          stepKg: 5,
+          targetReps: 15,
+          repRange: '15回',
+          targetSets: 3,
+          restSec: 60,
+          videoId: '7_qPg97ys4g',
+          videoLabel: '初心者向けレッグプレス解説',
+          formTip: '初期目安35kg。短めの休憩60秒で15回テンポよく回し、心拍数を上げて脂肪燃焼スイッチを入れます。'
+        },
+        {
+          id: 'b_d4_pecfly',
+          name: 'デクラインペックフライ（胸郭ストレッチ）',
+          muscle: '大胸筋・胸郭可動域',
+          tag: 'ゴルフ安定',
+          initialWeight: 20,
+          stepKg: 2.5,
+          targetReps: 15,
+          repRange: '15回',
+          targetSets: 2,
+          restSec: 60,
+          videoId: 'n8mXBgkQSxw',
+          videoLabel: '初心者向けペックフライ完全解説',
+          formTip: '初期目安20kg。開く動作で胸と肩の前側を心地よくストレッチし、深いトップを作りやすくします。'
+        },
+        {
+          id: 'b_d4_pallof_back',
+          name: 'パロフプレス＆ローワーバック',
+          muscle: '体幹抗回旋・腰背部',
+          tag: '体幹回旋',
+          initialWeight: 10,
+          stepKg: 2.5,
+          targetReps: 12,
+          repRange: '各12回',
+          targetSets: 3,
+          restSec: 45,
+          videoId: 'uB1VHUkHFlc',
+          videoLabel: 'スタンディング・パロフプレス解説',
+          formTip: '初期目安10kg。スイング前の体幹ウォーミングアップとしても最高の組み合わせです。'
+        },
+        {
+          id: 'b_d4_cableface',
+          name: 'ケーブルマシン（フェイスプル）',
+          muscle: '肩甲骨・肩後面',
+          tag: 'ゴルフ安定',
+          initialWeight: 12.5,
+          stepKg: 2.5,
+          targetReps: 15,
+          repRange: '15回',
+          targetSets: 3,
+          restSec: 60,
+          videoId: 'TIOIQYCmu5k',
+          videoLabel: 'ケーブルマシン解説',
+          formTip: '初期目安12.5kg。肩甲骨の動きを滑らかにして、フィニッシュまでスムーズに振り抜ける肩を作ります。'
+        },
+        {
+          id: 'b_d4_golfcardio',
+          name: 'FIT-GOLF（25分）＋ 有酸素（25分）',
+          muscle: '実戦スイング＆脂肪燃焼',
+          tag: 'ゴルフ安定',
+          isCardio: true,
+          initialWeight: 50,
+          stepKg: 5,
+          targetReps: 1,
+          repRange: '合計50分',
+          targetSets: 1,
+          restSec: 60,
+          videoId: '',
+          videoLabel: '',
+          formTip: '週1回は店内の体組成計で計測し、「体重・履歴」タブに記録して減量ペースを確認しましょう。'
+        }
+      ]
+    }
+  ];
+
+  // Pattern C: Deload / Refresh & Golf Focus Week (75-80% load, 2 sets, recovery + FIT-GOLF)
+  const PROGRAM_DAYS_C = [
+    {
+      id: 'day1',
+      badge: 'Day 1 (C)',
+      title: '回復週：下半身ほぐし＆フォーム確認',
+      duration: '目安 70〜85分',
+      desc: '減量疲労を抜くリフレッシュ週。通常の75〜80%の軽め重量×2セットで関節をケアしつつ血流を促します。',
+      exercises: [
+        {
+          id: 'c_d1_legpress',
+          name: 'レッグプレス（軽め・回復ペース）',
+          muscle: '太もも全体・お尻',
+          tag: '回復・調整',
+          initialWeight: 35,
+          stepKg: 5,
+          targetReps: 12,
+          repRange: '12回×2s',
+          targetSets: 2,
+          restSec: 60,
+          videoId: '7_qPg97ys4g',
+          videoLabel: '初心者向けレッグプレス解説',
+          formTip: '初期目安35kg（普段の75%程度）。限界まで追い込まず、綺麗なフォームと深い可動域を丁寧に確認します。'
+        },
+        {
+          id: 'c_d1_legcurl',
+          name: 'プローンレッグカール（軽め）',
+          muscle: 'ハムストリング（もも裏）',
+          tag: '回復・調整',
+          initialWeight: 15,
+          stepKg: 2.5,
+          targetReps: 12,
+          repRange: '12回×2s',
+          targetSets: 2,
+          restSec: 60,
+          videoId: '_M7Z6R8MjGM',
+          videoLabel: 'プローンレッグカール使い方',
+          formTip: '初期目安15kg。腰を反らさず、もも裏のストレッチ感と収縮感を気持ちよく確認する程度でOKです。'
+        },
+        {
+          id: 'c_d1_abdadd',
+          name: 'アブダクション／アダクション（股関節ケア）',
+          muscle: 'お尻横・内もも（股関節）',
+          tag: 'ゴルフ安定',
+          initialWeight: 20,
+          stepKg: 5,
+          targetReps: 15,
+          repRange: '各15回×2s',
+          targetSets: 2,
+          restSec: 45,
+          videoId: 'KpcDmC9cflA',
+          videoLabel: 'アブダクション／アダクション解説',
+          formTip: '初期目安20kg。股関節周りの可動域を広げる意識で、軽快に動かして疲労を抜きます。'
+        },
+        {
+          id: 'c_d1_lowerback',
+          name: 'ローワーバック（軽め姿勢リセット）',
+          muscle: '脊柱起立筋（腰背部）',
+          tag: 'ゴルフ安定',
+          initialWeight: 15,
+          stepKg: 2.5,
+          targetReps: 12,
+          repRange: '12回×2s',
+          targetSets: 2,
+          restSec: 45,
+          videoId: 'mGZbTlBsfFw',
+          videoLabel: '初心者向けローワーバック解説',
+          formTip: '初期目安15kg。腰の張りをほぐすように、反動なしでゆっくり一直線まで起こします。'
+        },
+        {
+          id: 'c_d1_cardio',
+          name: '有酸素マシン（軽め歩き＋ストレッチ）',
+          muscle: 'リカバリー・代謝維持',
+          tag: '回復・調整',
+          isCardio: true,
+          initialWeight: 20,
+          stepKg: 5,
+          targetReps: 1,
+          repRange: '20分',
+          targetSets: 1,
+          restSec: 60,
+          videoId: '',
+          videoLabel: '',
+          formTip: '心拍115〜125の楽なウォーキングで20分。終了後にサウナやO2ルームで回復させるのも効果的です。'
+        }
+      ]
+    },
+    {
+      id: 'day2',
+      badge: 'Day 2 (C)',
+      title: '回復週：胸・肩モビリティ＆FIT-GOLF',
+      duration: '目安 75〜90分',
+      desc: '上半身の関節を休めながら、胸郭と肩甲骨の柔軟性を引き出す軽めメニュー＋ゴルフ確認。',
+      exercises: [
+        {
+          id: 'c_d2_declinepress',
+          name: 'デクラインプレス（軽めフォーム確認）',
+          muscle: '大胸筋',
+          tag: '回復・調整',
+          initialWeight: 22.5,
+          stepKg: 2.5,
+          targetReps: 12,
+          repRange: '12回×2s',
+          targetSets: 2,
+          restSec: 60,
+          videoId: '1SO34BI8jLM',
+          videoLabel: 'デクラインプレス解説',
+          formTip: '初期目安22.5kg。肩甲骨を寄せる感覚を再確認しながら、余裕を3〜4回残して終わります。'
+        },
+        {
+          id: 'c_d2_pecfly',
+          name: 'デクラインペックフライ（胸郭ストレッチ）',
+          muscle: '大胸筋・胸郭可動域',
+          tag: 'ゴルフ安定',
+          initialWeight: 15,
+          stepKg: 2.5,
+          targetReps: 15,
+          repRange: '15回×2s',
+          targetSets: 2,
+          restSec: 45,
+          videoId: 'n8mXBgkQSxw',
+          videoLabel: '初心者向けペックフライ完全解説',
+          formTip: '初期目安15kg。開く動作で胸の前をしっかり伸ばし、スイングの捻転を深くしやすくします。'
+        },
+        {
+          id: 'c_d2_military',
+          name: 'ミリタリープレス（軽め）',
+          muscle: '三角筋（肩全体）',
+          tag: '回復・調整',
+          initialWeight: 12.5,
+          stepKg: 2.5,
+          targetReps: 12,
+          repRange: '12回×2s',
+          targetSets: 2,
+          restSec: 60,
+          videoId: 'UGp58eMDJI0',
+          videoLabel: 'FIT-EASY公式 ショルダープレス',
+          formTip: '初期目安12.5kg。肩に違和感が出ない可動域でスムーズに動かします。'
+        },
+        {
+          id: 'c_d2_abdominal',
+          name: 'アブドミナル（軽め腹圧確認）',
+          muscle: '腹直筋',
+          tag: '体幹回旋',
+          initialWeight: 15,
+          stepKg: 2.5,
+          targetReps: 12,
+          repRange: '12回×2s',
+          targetSets: 2,
+          restSec: 45,
+          videoId: 'gWLMZ6Dn5eY',
+          videoLabel: 'FIT-EASY公式 アブドミナル',
+          formTip: '初期目安15kg。息を吐きながら軽く腹圧を入れる練習として行います。'
+        },
+        {
+          id: 'c_d2_golf',
+          name: 'FIT-GOLF または 軽め有酸素',
+          muscle: 'スイングリズム確認',
+          tag: 'ゴルフ安定',
+          isCardio: true,
+          initialWeight: 25,
+          stepKg: 5,
+          targetReps: 1,
+          repRange: '25分',
+          targetSets: 1,
+          restSec: 60,
+          videoId: '',
+          videoLabel: '',
+          formTip: '疲労が少ない状態なので、力まず7割スイングでリズムとミート率を確認しましょう。'
+        }
+      ]
+    },
+    {
+      id: 'day3',
+      badge: 'Day 3 (C)',
+      title: '回復週：背中ほぐし＆ゴルフ集中デー',
+      duration: '目安 80〜95分',
+      desc: '背中と体幹に軽くスイッチを入れたあと、FIT-GOLFを長めに取ってスイングの安定を定着させます。',
+      exercises: [
+        {
+          id: 'c_d3_latpull',
+          name: 'ラットプルダウン（軽め肩甲骨ほぐし）',
+          muscle: '広背筋・肩甲骨',
+          tag: '回復・調整',
+          initialWeight: 22.5,
+          stepKg: 5,
+          targetReps: 12,
+          repRange: '12回×2s',
+          targetSets: 2,
+          restSec: 60,
+          videoId: 'hSmvuwPJEWE',
+          videoLabel: '初心者向けラットプルダウン解説',
+          formTip: '初期目安22.5kg。腕を伸ばした位置で背中が伸びる感覚を楽しみながら、軽く引き下げます。'
+        },
+        {
+          id: 'c_d3_seatedrow',
+          name: 'シーテッドロー（ケーブル軽め）',
+          muscle: '背中中央・姿勢保持',
+          tag: 'ゴルフ安定',
+          initialWeight: 15,
+          stepKg: 5,
+          targetReps: 12,
+          repRange: '12回×2s',
+          targetSets: 2,
+          restSec: 60,
+          videoId: 'qgWZMqpr7A0',
+          videoLabel: '初心者向けシーテッドケーブルロウ解説',
+          formTip: '初期目安15kg。骨盤を立てる姿勢だけ意識して軽快に2セット。'
+        },
+        {
+          id: 'c_d3_rotary',
+          name: 'ロータリートーソ（軽め捻転チェック）',
+          muscle: '腹斜筋',
+          tag: '体幹回旋',
+          initialWeight: 12.5,
+          stepKg: 2.5,
+          targetReps: 12,
+          repRange: '左右12回×2s',
+          targetSets: 2,
+          restSec: 45,
+          videoId: 'M1UiOaKCSmg',
+          videoLabel: 'ロータリートーソ基本編',
+          formTip: '初期目安12.5kg。左右の捻りやすさに差がないか確認しながら丁寧に動かします。'
+        },
+        {
+          id: 'c_d3_pallof',
+          name: 'ケーブル・パロフプレス（軽め軸確認）',
+          muscle: '体幹抗回旋',
+          tag: '体幹回旋',
+          initialWeight: 7.5,
+          stepKg: 2.5,
+          targetReps: 12,
+          repRange: '左右12回×2s',
+          targetSets: 2,
+          restSec: 45,
+          videoId: 'uB1VHUkHFlc',
+          videoLabel: 'スタンディング・パロフプレス解説',
+          formTip: '初期目安7.5kg。軽い負荷で体幹の芯を感じるだけで、直後のショットが安定します。'
+        },
+        {
+          id: 'c_d3_golf',
+          name: 'FIT-GOLF（長めスイング確認）',
+          muscle: 'ショット安定・再現性',
+          tag: 'ゴルフ安定',
+          isCardio: true,
+          initialWeight: 30,
+          stepKg: 5,
+          targetReps: 1,
+          repRange: '30分',
+          targetSets: 1,
+          restSec: 60,
+          videoId: '',
+          videoLabel: '',
+          formTip: 'リフレッシュ週の特典として30分確保。アプローチ〜アイアンの方向性チェックに最適です。'
+        }
+      ]
+    },
+    {
+      id: 'day4',
+      badge: 'Day 4 (C)',
+      title: '回復週：ゴルフ実戦＆サウナ・体組成チェック',
+      duration: '目安 80〜95分',
+      desc: '翌週からまたA/Bプランで負荷を伸ばすための完全リカバリー日。体組成計での計測も忘れずに。',
+      exercises: [
+        {
+          id: 'c_d4_cableface',
+          name: 'ケーブルマシン（フェイスプル軽め）',
+          muscle: '肩甲骨・姿勢ケア',
+          tag: '回復・調整',
+          initialWeight: 10,
+          stepKg: 2.5,
+          targetReps: 15,
+          repRange: '15回×2s',
+          targetSets: 2,
+          restSec: 45,
+          videoId: 'TIOIQYCmu5k',
+          videoLabel: 'ケーブルマシン解説',
+          formTip: '初期目安10kg。肩周りの血流を良くしてスイングの準備を整えます。'
+        },
+        {
+          id: 'c_d4_core',
+          name: 'ロータリートーソ＆ローワーバック（軽め）',
+          muscle: '体幹360度ケア',
+          tag: '体幹回旋',
+          initialWeight: 12.5,
+          stepKg: 2.5,
+          targetReps: 12,
+          repRange: '各12回×2s',
+          targetSets: 2,
+          restSec: 45,
+          videoId: 'M1UiOaKCSmg',
+          videoLabel: 'ロータリートーソ基本編',
+          formTip: '初期目安12.5kg。疲労を残さない軽さで体幹に心地よい刺激を入れます。'
+        },
+        {
+          id: 'c_d4_golfcardio',
+          name: 'FIT-GOLF（35分）＋軽め有酸素（20分）',
+          muscle: 'ゴルフ集中＆回復',
+          tag: 'ゴルフ安定',
+          isCardio: true,
+          initialWeight: 55,
+          stepKg: 5,
+          targetReps: 1,
+          repRange: '合計55分',
+          targetSets: 1,
+          restSec: 60,
+          videoId: '',
+          videoLabel: '',
+          formTip: '体組成計で体重・体脂肪率を記録し、余力があればFIT-SAUNAやO2ルームで翌週に備えましょう。'
+        }
+      ]
+    }
+  ];
+
+  const ALL_PATTERNS = {
+    A: PROGRAM_DAYS,
+    B: PROGRAM_DAYS_B,
+    C: PROGRAM_DAYS_C
+  };
+
+  function getActiveDays() {
+    return ALL_PATTERNS[state.activePattern] || PROGRAM_DAYS;
+  }
+
+  function getPatternWeekNumber() {
+    const startStr = state.patternStartDate || (state.logs.length ? state.logs[0].date : todayStr());
+    const start = new Date(startStr + 'T00:00:00');
+    const now = new Date(todayStr() + 'T00:00:00');
+    const diffDays = Math.max(0, Math.floor((now - start) / 86400000));
+    return Math.floor(diffDays / 7) + 1;
+  }
+
   // App State
   let state = loadState();
   let activeTab = 'workout';
@@ -765,7 +1577,7 @@
 
   function defaultState() {
     const customTargets = {};
-    PROGRAM_DAYS.forEach(day => {
+    [...PROGRAM_DAYS, ...PROGRAM_DAYS_B, ...PROGRAM_DAYS_C].forEach(day => {
       day.exercises.forEach(ex => {
         customTargets[ex.id] = {
           weight: ex.initialWeight,
@@ -776,6 +1588,10 @@
       });
     });
     return {
+      activePattern: 'A',
+      previousMainPattern: 'A',
+      patternStartDate: todayStr(),
+      boredFlag: false,
       customTargets,
       logs: [], // { id, date, dayId, exerciseId, name, weight, reps, sets, effort, isAssist, isCardio, isBodyweight }
       weights: [
@@ -790,9 +1606,16 @@
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       const base = defaultState();
+      const logs = Array.isArray(parsed.logs) ? parsed.logs : [];
+      const inferredStart = parsed.patternStartDate || (logs.length ? logs[0].date : todayStr());
+      const validPat = (parsed.activePattern === 'B' || parsed.activePattern === 'C') ? parsed.activePattern : 'A';
       return {
+        activePattern: validPat,
+        previousMainPattern: parsed.previousMainPattern === 'B' ? 'B' : 'A',
+        patternStartDate: inferredStart,
+        boredFlag: Boolean(parsed.boredFlag),
         customTargets: Object.assign({}, base.customTargets, parsed.customTargets || {}),
-        logs: Array.isArray(parsed.logs) ? parsed.logs : [],
+        logs,
         weights: Array.isArray(parsed.weights) && parsed.weights.length ? parsed.weights : base.weights
       };
     } catch (e) {
@@ -817,7 +1640,7 @@
   }
 
   function getExerciseById(exId) {
-    for (const day of PROGRAM_DAYS) {
+    for (const day of [...PROGRAM_DAYS, ...PROGRAM_DAYS_B, ...PROGRAM_DAYS_C]) {
       const found = day.exercises.find(e => e.id === exId);
       if (found) return { day, ex: found };
     }
@@ -1152,10 +1975,202 @@
     document.getElementById('weightInput').value = latestW.toFixed(1);
   }
 
+  // 4-Indicator Comprehensive Coach Diagnosis
+  function computeCoachDiagnosis() {
+    const currentPat = state.activePattern || 'A';
+    const weekNum = getPatternWeekNumber();
+    const activeDays = getActiveDays();
+    const activeExList = [];
+    activeDays.forEach(d => d.exercises.forEach(ex => activeExList.push(ex)));
+
+    // 1. Load Progression (compare latest vs previous log per exercise in active pattern)
+    let trackedCount = 0;
+    let upCount = 0;
+    let plateauCount = 0;
+    let dropCount = 0;
+
+    activeExList.forEach(ex => {
+      const exLogs = state.logs.filter(l => l.exerciseId === ex.id);
+      if (exLogs.length === 0) return;
+      trackedCount++;
+      const latest = exLogs[exLogs.length - 1];
+      if (exLogs.length >= 2) {
+        const prev = exLogs[exLogs.length - 2];
+        const lw = Number(latest.weight), pw = Number(prev.weight);
+        const lr = Number(latest.reps), pr = Number(prev.reps);
+        let improved = false;
+        let dropped = false;
+        if (ex.isAssist) {
+          if (lw < pw || (lw === pw && lr > pr)) improved = true;
+          else if (lw > pw || (lw === pw && lr < pr)) dropped = true;
+        } else if (ex.isBodyweight) {
+          if (lr > pr) improved = true;
+          else if (lr < pr) dropped = true;
+        } else {
+          if (lw > pw || (lw === pw && lr > pr)) improved = true;
+          else if (lw < pw || (lw === pw && lr < pr)) dropped = true;
+        }
+        if (improved) upCount++;
+        else if (dropped) dropCount++;
+        else if (latest.effort !== 'easy') plateauCount++;
+      } else {
+        // Only 1 log so far: treat 'easy' as ready to grow (positive)
+        if (latest.effort === 'easy') upCount++;
+      }
+    });
+
+    // 2. Fatigue (last 7 days or latest up to 8 logs)
+    const nowMs = new Date(todayStr() + 'T00:00:00').getTime();
+    let recentLogs = state.logs.filter(l => {
+      const dMs = new Date(l.date + 'T00:00:00').getTime();
+      return (nowMs - dMs) <= 7 * 86400000;
+    });
+    if (recentLogs.length === 0) recentLogs = state.logs.slice(-8);
+    const hardCount = recentLogs.filter(l => l.effort === 'hard').length;
+    const hardRate = recentLogs.length > 0 ? Math.round((hardCount / recentLogs.length) * 100) : 0;
+    const highFatigue = (recentLogs.length >= 3 && hardRate >= 50) || dropCount >= 2;
+
+    // 3. Weight Trend (check 14-day stall)
+    let weightLabel = '記録待ち';
+    let weightSub = '週1回計測推奨';
+    let weightStalled = false;
+    if (state.weights.length >= 2) {
+      const firstW = state.weights[0];
+      const latestW = state.weights[state.weights.length - 1];
+      const daysSpan = Math.max(1, Math.round((new Date(latestW.date + 'T00:00:00') - new Date(firstW.date + 'T00:00:00')) / 86400000));
+      const totalDiff = Number(latestW.weight) - Number(firstW.weight); // negative is loss
+      const weeklyRate = totalDiff / Math.max(1, daysSpan / 7);
+      weightLabel = `${totalDiff > 0 ? '+' : ''}${totalDiff.toFixed(1)}kg`;
+      weightSub = `週ペース ${weeklyRate > 0 ? '+' : ''}${weeklyRate.toFixed(2)}kg`;
+
+      // Check last 14 days specifically
+      const twoWeeksAgoEntries = state.weights.filter(w => {
+        const diff = (new Date(latestW.date + 'T00:00:00') - new Date(w.date + 'T00:00:00')) / 86400000;
+        return diff >= 12;
+      });
+      if (twoWeeksAgoEntries.length > 0) {
+        const refW = twoWeeksAgoEntries[twoWeeksAgoEntries.length - 1];
+        const recentLoss = Number(refW.weight) - Number(latestW.weight);
+        if (recentLoss < 0.2) {
+          weightStalled = true;
+          weightSub = '直近2週ほぼ横ばい';
+        }
+      }
+    } else if (state.weights.length === 1) {
+      weightLabel = `${Number(state.weights[0].weight).toFixed(1)}kg`;
+      weightSub = '2回目以降で推移判定';
+    }
+
+    // 4. Comprehensive Decision
+    const altMain = currentPat === 'A' ? 'B' : 'A';
+    const bored = Boolean(state.boredFlag);
+    let recommendedPattern = currentPat;
+    let pillText = '継続推奨';
+    let pillClass = 'bg-sky-100 text-sky-800';
+    let verdictTitle = '';
+    let advice = '';
+
+    if (currentPat === 'C') {
+      const nextMain = state.previousMainPattern === 'A' ? 'B' : 'A';
+      if (weekNum >= 2) {
+        recommendedPattern = nextMain;
+        pillText = '回復完了・再開';
+        pillClass = 'bg-emerald-100 text-emerald-800';
+        verdictTitle = `回復完了！今週からパターン${nextMain}へ進もう`;
+        advice = `1週間のリフレッシュお疲れ様でした。疲労が抜けたタイミングなので、新しい刺激のパターン${nextMain}で再び負荷を伸ばしていきましょう。`;
+      } else {
+        recommendedPattern = 'C';
+        pillText = '回復フェーズ';
+        pillClass = 'bg-emerald-100 text-emerald-800';
+        verdictTitle = '今週はパターンCでしっかり回復しよう';
+        advice = 'リフレッシュ週の1週目です。軽め重量×丁寧フォームとFIT-GOLFで関節と神経の疲労を抜き、来週の伸び代を作ります。';
+      }
+    } else if (highFatigue) {
+      recommendedPattern = 'C';
+      pillText = '疲労アラート';
+      pillClass = 'bg-rose-100 text-rose-800';
+      verdictTitle = '今週は「パターンC（回復週）」を1週挟もう！';
+      advice = `直近のきつい率が${hardRate}%${dropCount >= 2 ? `・重量/回数低下が${dropCount}種目` : ''}と疲労が蓄積しています。無理に追い込むより、1週間だけ軽め＋FIT-GOLF多めのパターンCを挟む方が翌週一気に伸びます。`;
+    } else if (weekNum <= 2 && plateauCount < 3) {
+      recommendedPattern = currentPat;
+      pillText = '今は我慢して継続';
+      pillClass = 'bg-sky-100 text-sky-800';
+      verdictTitle = `今は我慢して「パターン${currentPat}」を続けよう！`;
+      advice = bored
+        ? `飽きを感じているようですが、まだ${weekNum}週目${upCount > 0 ? `で${upCount}種目の負荷が伸びている` : ''}大切な土台期です。ここで変えるともったいないので、あと1〜2週だけパターン${currentPat}で数値を伸ばしましょう！`
+        : `まだ${weekNum}週目です。フォーム定着と重量アップが最も効率よく進む時期なので、今は迷わずパターン${currentPat}を積み上げましょう。`;
+    } else if (
+      weekNum >= 4 ||
+      plateauCount >= 3 ||
+      (trackedCount >= 4 && plateauCount / trackedCount >= 0.4) ||
+      (weekNum >= 3 && bored && upCount <= plateauCount) ||
+      weightStalled
+    ) {
+      recommendedPattern = altMain;
+      pillText = '切替おすすめ';
+      pillClass = 'bg-amber-100 text-amber-800';
+      verdictTitle = `今週から「パターン${altMain}」へ切り替えよう！`;
+      const reasons = [];
+      if (weekNum >= 4) reasons.push(`${weekNum}週間しっかり継続できた`);
+      if (plateauCount >= 3 || (trackedCount >= 4 && plateauCount / trackedCount >= 0.4)) reasons.push(`停滞種目が${plateauCount}つ出て刺激に慣れてきた`);
+      if (weightStalled) reasons.push('直近2週間の体重が横ばい傾向');
+      if (bored) reasons.push('3週目以降で気分転換のタイミング');
+      advice = `${reasons.join('・')}ため、角度や種目が変わるパターン${altMain}（${altMain === 'B' ? 'フリーウェイト＆抗回旋コア強化' : '基礎マシンで再強化'}）へ切り替える絶好のタイミングです。`;
+    } else if (weekNum >= 3 && bored && upCount > plateauCount) {
+      recommendedPattern = altMain;
+      pillText = '気分転換OK';
+      pillClass = 'bg-emerald-100 text-emerald-800';
+      verdictTitle = `3週目到達！飽き対策で「パターン${altMain}」へ切替OK`;
+      advice = `負荷は${upCount}種目で順調に伸びていますが、3週目で飽きが出ているならモチベーション維持が最優先。今すぐパターン${altMain}へ切り替えても全く問題ありません（継続優先ならあと1週パターン${currentPat}でもOK）。`;
+    } else {
+      recommendedPattern = currentPat;
+      pillText = '順調・継続推奨';
+      pillClass = 'bg-emerald-100 text-emerald-800';
+      verdictTitle = `順調です！今週も「パターン${currentPat}」を続けよう`;
+      advice = `負荷の伸び（${upCount}種目UP／停滞${plateauCount}種目）と疲労度（きつい率${hardRate}%）のバランスが良好です。4週目または停滞サインが出るまでこのまま伸ばしましょう。`;
+    }
+
+    return {
+      currentPat,
+      recommendedPattern,
+      weekNum,
+      trackedCount,
+      upCount,
+      plateauCount,
+      dropCount,
+      hardRate,
+      recentCount: recentLogs.length,
+      weightLabel,
+      weightSub,
+      pillText,
+      pillClass,
+      verdictTitle,
+      advice
+    };
+  }
+
   // Render Day Tabs & Exercise Cards
   function renderWorkoutView() {
+    const currentPat = state.activePattern || 'A';
+    const weekNum = getPatternWeekNumber();
+    document.querySelectorAll('.pattern-btn').forEach(btn => {
+      const active = btn.dataset.pattern === currentPat;
+      btn.className = 'pattern-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ' + (
+        active ? 'bg-[#0F291E] text-white shadow-sm' : 'text-slate-600 hover:text-slate-900'
+      );
+    });
+    const badgeEl = document.getElementById('patternCycleBadge');
+    if (badgeEl) {
+      badgeEl.textContent = currentPat === 'C'
+        ? `パターンC（回復週）・${weekNum}週目`
+        : (weekNum >= 4
+          ? `パターン${currentPat}・${weekNum}週目（次週提案で診断推奨）`
+          : `パターン${currentPat}・${weekNum}週目`);
+    }
+
+    const activeDays = getActiveDays();
     const tabsEl = document.getElementById('dayTabs');
-    tabsEl.innerHTML = PROGRAM_DAYS.map(d => {
+    tabsEl.innerHTML = activeDays.map(d => {
       const isActive = d.id === activeDayId;
       return `<button type="button" data-day="${d.id}" class="day-tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${
         isActive
@@ -1164,7 +2179,7 @@
       }">${d.badge}：${d.title.split('・')[0]}</button>`;
     }).join('');
 
-    const day = PROGRAM_DAYS.find(d => d.id === activeDayId) || PROGRAM_DAYS[0];
+    const day = activeDays.find(d => d.id === activeDayId) || activeDays[0];
     document.getElementById('dayBadge').textContent = day.badge;
     document.getElementById('dayDuration').textContent = day.duration;
     document.getElementById('dayTitle').textContent = day.title;
@@ -1193,7 +2208,9 @@
           ? 'bg-indigo-100 text-indigo-800'
           : ex.tag === 'アシスト式'
             ? 'bg-amber-100 text-amber-800'
-            : 'bg-emerald-100 text-emerald-800';
+            : ex.tag === '回復・調整'
+              ? 'bg-teal-100 text-teal-800'
+              : 'bg-emerald-100 text-emerald-800';
 
       const weightLabel = ex.isCardio
         ? '時間 (分)'
@@ -1267,12 +2284,74 @@
 
   // Render AI Agent View
   function renderAgentView() {
+    const currentPat = state.activePattern || 'A';
+    const nextPat = currentPat === 'A' ? 'B' : 'A';
+    const weekNum = getPatternWeekNumber();
+    const activeDays = getActiveDays();
+
+    // Update 4-indicator comprehensive coach diagnosis card
+    const diag = computeCoachDiagnosis();
+    const pillEl = document.getElementById('rotationStatusPill');
+    const weekEl = document.getElementById('rotationWeekText');
+    const titleEl = document.getElementById('coachVerdictTitle');
+    const adviceEl = document.getElementById('rotationAdviceText');
+    const switchBtn = document.getElementById('switchPatternFromAgentBtn');
+    const boredBtn = document.getElementById('boredToggleBtn');
+
+    if (pillEl) {
+      pillEl.textContent = diag.pillText;
+      pillEl.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold ${diag.pillClass}`;
+    }
+    if (weekEl) weekEl.textContent = `現在：パターン${diag.currentPat}（${diag.weekNum}週目）`;
+    if (titleEl) titleEl.textContent = diag.verdictTitle;
+    if (adviceEl) adviceEl.textContent = diag.advice;
+
+    document.getElementById('metricLoadVal').textContent = diag.trackedCount > 0
+      ? `UP ${diag.upCount} / 停滞 ${diag.plateauCount}`
+      : '記録なし';
+    document.getElementById('metricLoadSub').textContent = diag.dropCount > 0
+      ? `低下 ${diag.dropCount}種目あり`
+      : `対象 ${diag.trackedCount}種目`;
+
+    document.getElementById('metricFatigueVal').textContent = diag.recentCount > 0
+      ? `きつい率 ${diag.hardRate}%`
+      : '記録なし';
+    document.getElementById('metricFatigueSub').textContent = diag.hardRate >= 50
+      ? '疲労蓄積サイン'
+      : (diag.hardRate >= 30 ? 'やや高め' : '適正範囲');
+
+    document.getElementById('metricWeekVal').textContent = `${diag.weekNum}週目`;
+    document.getElementById('metricWeekSub').textContent = diag.currentPat === 'C'
+      ? '回復週（1週目安）'
+      : (diag.weekNum >= 4 ? '切替目安に到達' : '4週継続が目安');
+
+    document.getElementById('metricWeightVal').textContent = diag.weightLabel;
+    document.getElementById('metricWeightSub').textContent = diag.weightSub;
+
+    if (boredBtn) {
+      boredBtn.textContent = state.boredFlag ? '💭 ちょっと飽きてきた：ON' : '💭 ちょっと飽きてきた：OFF';
+      boredBtn.className = 'px-3 py-2 rounded-xl border text-xs font-bold transition ' + (
+        state.boredFlag
+          ? 'bg-amber-100 text-amber-900 border-amber-300'
+          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+      );
+    }
+
+    if (switchBtn) {
+      switchBtn.dataset.recommended = diag.recommendedPattern;
+      if (diag.recommendedPattern === diag.currentPat) {
+        switchBtn.textContent = `このままパターン${diag.currentPat}で続ける`;
+      } else {
+        switchBtn.textContent = `提案どおりパターン${diag.recommendedPattern}へ切替`;
+      }
+    }
+
     let loggedCount = 0;
     let stepUpCount = 0;
     let adjustDownCount = 0;
     const itemsHtml = [];
 
-    PROGRAM_DAYS.forEach(day => {
+    activeDays.forEach(day => {
       day.exercises.forEach(ex => {
         const p = computeProposal(ex);
         if (p.hasLog) {
@@ -1448,6 +2527,51 @@
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
+  function switchPattern(nextPattern) {
+    if (nextPattern !== 'A' && nextPattern !== 'B' && nextPattern !== 'C') return;
+    if (state.activePattern === nextPattern) {
+      showToast(`現在すでにパターン${nextPattern}が設定されています`);
+      return;
+    }
+    if (state.activePattern === 'A' || state.activePattern === 'B') {
+      state.previousMainPattern = state.activePattern;
+    }
+    state.activePattern = nextPattern;
+    state.patternStartDate = todayStr();
+    state.boredFlag = false;
+    saveState();
+    renderWorkoutView();
+    if (activeTab === 'agent') renderAgentView();
+    const labelMap = {
+      A: '基礎フォーム習得',
+      B: '刺激変化・フリーウェイト強化',
+      C: 'リフレッシュ回復週・ゴルフ集中'
+    };
+    showToast(`パターン${nextPattern}（${labelMap[nextPattern]}）に切り替えました！`);
+  }
+
+  document.getElementById('patternSwitcher').addEventListener('click', e => {
+    const btn = e.target.closest('.pattern-btn');
+    if (!btn) return;
+    switchPattern(btn.dataset.pattern);
+  });
+
+  document.getElementById('boredToggleBtn').addEventListener('click', () => {
+    state.boredFlag = !state.boredFlag;
+    saveState();
+    renderAgentView();
+  });
+
+  document.getElementById('switchPatternFromAgentBtn').addEventListener('click', e => {
+    const rec = e.currentTarget.dataset.recommended || state.activePattern;
+    if (rec !== state.activePattern) {
+      switchPattern(rec);
+    } else {
+      showToast(`今週はパターン${rec}を継続します！`);
+    }
+    switchTab('workout');
+  });
+
   document.getElementById('dayTabs').addEventListener('click', e => {
     const btn = e.target.closest('.day-tab-btn');
     if (!btn) return;
@@ -1549,7 +2673,7 @@
   // Apply All Agent Proposals
   document.getElementById('applyAllProposalsBtn').addEventListener('click', () => {
     let updated = 0;
-    PROGRAM_DAYS.forEach(day => {
+    getActiveDays().forEach(day => {
       day.exercises.forEach(ex => {
         const p = computeProposal(ex);
         if (p.hasLog) {
@@ -1649,10 +2773,15 @@
       try {
         const parsed = JSON.parse(String(reader.result));
         if (!parsed || !parsed.customTargets) throw new Error('invalid');
+        const baseDef = defaultState();
         state = {
-          customTargets: parsed.customTargets,
+          activePattern: (parsed.activePattern === 'B' || parsed.activePattern === 'C') ? parsed.activePattern : 'A',
+          previousMainPattern: parsed.previousMainPattern === 'B' ? 'B' : 'A',
+          boredFlag: Boolean(parsed.boredFlag),
+          patternStartDate: parsed.patternStartDate || baseDef.patternStartDate,
+          customTargets: Object.assign({}, baseDef.customTargets, parsed.customTargets),
           logs: Array.isArray(parsed.logs) ? parsed.logs : [],
-          weights: Array.isArray(parsed.weights) && parsed.weights.length ? parsed.weights : defaultState().weights
+          weights: Array.isArray(parsed.weights) && parsed.weights.length ? parsed.weights : baseDef.weights
         };
         saveState();
         renderHeaderSummary();
