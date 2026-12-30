@@ -343,6 +343,7 @@
             <div id="scoreSaunaDays" class="text-lg font-extrabold text-orange-700 tabular-nums">0回</div>
           </div>
         </div>
+        <p id="scoreCardioBreakdown" class="text-[11px] text-slate-500 tabular-nums"></p>
       </div>
 
       <!-- ゴルフ身体成長カード（追加入力不要・自動算出） -->
@@ -1036,9 +1037,37 @@
       isAssist: false, isBodyweight: true, isCardio: false,
       defaultWeight: 0, defaultRepMin: 10, defaultRepMax: 12, defaultSets: 3
     },
+    cardio_walk: {
+      machineKey: 'cardio_walk',
+      name: '傾斜ウォーク',
+      area: '有酸素',
+      visualHint: '窓側のトレッドミル。傾斜5〜8%・時速4.5〜5.5kmの早歩きが膝に優しく高効率です。',
+      golfAxis: 'cardio',
+      baseVideoId: '',
+      baseVideoLabel: '基本ガイド',
+      defaultStepKg: 5,
+      defaultRestSec: 60,
+      isAssist: false, isBodyweight: false, isCardio: true, cardioType: 'walk',
+      defaultWeight: 15, defaultRepMin: 1, defaultRepMax: 1, defaultSets: 1,
+      defaultMetrics: { incline: 6, speed: 5.0 }
+    },
+    cardio_bike: {
+      machineKey: 'cardio_bike',
+      name: 'バイク',
+      area: '有酸素',
+      visualHint: 'フィットネスバイク。膝への負担が少なく、心拍120〜130を目安に漕ぎます。',
+      golfAxis: 'cardio',
+      baseVideoId: '',
+      baseVideoLabel: '基本ガイド',
+      defaultStepKg: 5,
+      defaultRestSec: 60,
+      isAssist: false, isBodyweight: false, isCardio: true, cardioType: 'bike',
+      defaultWeight: 15, defaultRepMin: 1, defaultRepMax: 1, defaultSets: 1,
+      defaultMetrics: { loadLevel: 5 }
+    },
     cardio: {
       machineKey: 'cardio',
-      name: '有酸素マシン（傾斜ウォーク／バイク）',
+      name: '有酸素マシン（旧記録）',
       area: '有酸素',
       visualHint: '窓側に並ぶトレッドミル（ランニングマシン）やフィットネスバイク。92kg時は傾斜5〜8%の早歩きが膝に優しいです。',
       golfAxis: 'cardio',
@@ -1059,7 +1088,7 @@
       baseVideoLabel: '活用ガイド',
       defaultStepKg: 5,
       defaultRestSec: 60,
-      isAssist: false, isBodyweight: false, isCardio: true,
+      isAssist: false, isBodyweight: false, isCardio: true, cardioType: 'golf',
       defaultWeight: 20, defaultRepMin: 1, defaultRepMax: 1, defaultSets: 1
     },
     body_comp: {
@@ -1241,6 +1270,9 @@
       isAssist: Boolean(cat.isAssist),
       isBodyweight: Boolean(cat.isBodyweight),
       isCardio: Boolean(cat.isCardio),
+      cardioType: opt.cardioType || cat.cardioType || '',
+      optionalFinish: Boolean(opt.optionalFinish),
+      defaultMetrics: opt.defaultMetrics || cat.defaultMetrics || null,
       stepKg: opt.stepKg != null ? opt.stepKg : cat.defaultStepKg,
       defaultWeight: opt.defaultWeight != null ? opt.defaultWeight : cat.defaultWeight,
       repMin: opt.repMin != null ? opt.repMin : cat.defaultRepMin,
@@ -1252,6 +1284,95 @@
       videoReason: opt.videoReason || varInfo.videoReason || (cat.golfAxis === 'lower' ? '大きな筋肉を使って消費カロリーを底上げし、ゴルフの地面反力を安定させます。' : cat.golfAxis === 'core' ? 'スイング軸のブレを抑え、18ホール終盤まで前傾姿勢をキープする土台を作ります。' : cat.golfAxis === 'upper' ? '上半身の代謝を高め、肩甲骨と胸郭のスムーズな可動域を引き出します。' : '無理のない心拍ゾーンで脂肪を燃やし、翌日に疲労を残さず継続しやすくします。'),
       formTip: opt.formTip || cat.visualHint
     };
+  }
+
+
+  // ==================== 仕上げ（傾斜ウォーク／バイク／FIT-GOLF） ====================
+  // 同日に複数組み合わせて記録できるよう、3種目を「任意・複数可」として並べる
+  const FINISH_MACHINE_KEYS = ['cardio_walk', 'cardio_bike', 'fit_golf'];
+  function makeFinishExercises(minutes, opts) {
+    const o = opts || {};
+    const walkMin = Math.max(5, Number(o.walkMin != null ? o.walkMin : minutes) || 15);
+    const bikeMin = Math.max(5, Number(o.bikeMin != null ? o.bikeMin : 15) || 15);
+    const golfMin = Math.max(5, Number(o.golfMin != null ? o.golfMin : 15) || 15);
+    const tag = '仕上げ（任意・複数可）';
+    return [
+      makeExercise('cardio_walk', { defaultWeight: walkMin, tag, optionalFinish: true, formTip: o.walkTip || '傾斜5〜8%・時速4.5〜5.5kmの早歩きが膝に優しく高効率です。やらない日はスキップOK。' }),
+      makeExercise('cardio_bike', { defaultWeight: bikeMin, tag, optionalFinish: true, formTip: o.bikeTip || '心拍120〜130目安で漕ぎます。ウォークと両方やっても、どちらかだけでもOK。' }),
+      makeExercise('fit_golf', { defaultWeight: golfMin, tag: o.golfTag || tag, optionalFinish: true, formTip: o.golfTip || '7割スイングでリズムと方向性だけ確認しましょう。やらない日はスキップOK。' })
+    ];
+  }
+
+  // 旧プラン（cardio / fit_golf単独）を3種目の仕上げに展開する。既にある種目は重複させない
+  function expandFinishExercises(exercises) {
+    const list = Array.isArray(exercises) ? exercises : [];
+    const hasFinish = list.some(ex => FINISH_MACHINE_KEYS.includes(ex.machineKey) || ex.machineKey === 'cardio');
+    if (!hasFinish) return list;
+    const existing = new Set(list.map(ex => ex.machineKey));
+    const result = [];
+    let inserted = false;
+    list.forEach(ex => {
+      if (ex.machineKey === 'cardio') {
+        if (!inserted) {
+          makeFinishExercises(ex.defaultWeight || 15).forEach(fe => {
+            if (!existing.has(fe.machineKey)) result.push(fe);
+          });
+          inserted = true;
+        }
+        // 旧cardio枠は3種目に置き換える（過去セッション記録はそのまま残る）
+      } else if (FINISH_MACHINE_KEYS.includes(ex.machineKey)) {
+        if (!inserted) {
+          makeFinishExercises(15, {
+            walkMin: 15, bikeMin: 15,
+            golfMin: ex.machineKey === 'fit_golf' ? (ex.defaultWeight || 15) : 15
+          }).forEach(fe => {
+            if (fe.machineKey === ex.machineKey) {
+              result.push(Object.assign({}, ex, { optionalFinish: true, tag: ex.tag && ex.tag.includes('仕上げ') ? ex.tag : '仕上げ（任意・複数可）' }));
+            } else if (!existing.has(fe.machineKey)) {
+              result.push(fe);
+            }
+          });
+          inserted = true;
+        }
+        // 2つ目以降の仕上げ種目はそのまま残す
+        else result.push(Object.assign({}, ex, { optionalFinish: true }));
+      } else {
+        result.push(ex);
+      }
+    });
+    return result;
+  }
+
+  function getLatestBodyWeightKg() {
+    const sorted = (state.weights || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const latest = sorted.length ? Number(sorted[sorted.length - 1].weight) : NaN;
+    return latest > 0 ? latest : 92;
+  }
+
+  // ACSM歩行式による推定消費カロリー（あくまで推定）
+  // VO2(ml/kg/min) = 0.1×速度(m/min) + 1.8×速度(m/min)×勾配 + 3.5
+  // kcal/min ≒ VO2 × 体重(kg) × 0.005（酸素1L≒5kcal）
+  function estimateWalkKcal(minutes, speedKmh, inclinePct, bodyWeightKg) {
+    const min = Number(minutes) || 0;
+    const kmh = Number(speedKmh) || 0;
+    const grade = Math.max(0, Number(inclinePct) || 0) / 100;
+    const kg = Number(bodyWeightKg) > 0 ? Number(bodyWeightKg) : 92;
+    if (min <= 0 || kmh <= 0) return 0;
+    const speedMmin = kmh * 1000 / 60;
+    const vo2 = 0.1 * speedMmin + 1.8 * speedMmin * grade + 3.5;
+    return Math.round(vo2 * kg * 0.005 * min);
+  }
+
+  function formatCardioDetail(s) {
+    const mins = Array.isArray(s.sets) ? s.sets.reduce((acc, st) => acc + (Number(st.weight) || 0), 0) : 0;
+    const m = s.metrics || (s.sets && s.sets[0] && s.sets[0].metrics) || null;
+    if (!m) return `${mins}分`;
+    const parts = [`${m.minutes != null ? m.minutes : mins}分`];
+    if (m.incline != null) parts.push(`傾斜${m.incline}%`);
+    if (m.speed != null) parts.push(`${m.speed}km/h`);
+    if (m.loadLevel != null) parts.push(`負荷${m.loadLevel}`);
+    if (m.estKcal) parts.push(`推定${m.estKcal}kcal`);
+    return parts.join('・');
   }
 
   function buildPresetWeekPlan(daysPerWeek, minutesPerSession, focus, notes) {
@@ -1277,7 +1398,7 @@
             makeExercise('decline_press', { sets: baseSets, tag: '減量・代謝', formTip: '肩甲骨を寄せて胸を張り、肩がすくまないように押し出します。' }),
             makeExercise('lat_pulldown', { variation: '逆手アンダーグリップ', sets: baseSets, tag: 'ゴルフ安定', formTip: '手のひらを自分側に向けて肩幅で握り、みぞおち方向へ肘を引き下ろします。' }),
             makeExercise('rotary_torso', { sets: Math.max(2, baseSets - 1), tag: '体幹・ゴルフ', formTip: '反動を使わず脇腹でゆっくり捻り、左右差を感じながら行います。' }),
-            makeExercise('cardio', { defaultWeight: cardioMin + extraCardio, tag: '減量・代謝', formTip: '傾斜5〜8%・時速4.5〜5.5kmの早歩きが膝に優しく高効率です。' })
+            ...makeFinishExercises(cardioMin + extraCardio)
           ]
         }
       ];
@@ -1292,7 +1413,7 @@
             makeExercise('leg_curl', { sets: baseSets, tag: 'ゴルフ安定', formTip: 'もも裏に効かせるため、腰が浮かないようお腹に軽く力を入れます。' }),
             makeExercise('abd_add', { sets: Math.max(2, baseSets - 1), tag: 'ゴルフ安定', formTip: '開閉両方行い、体重移動の左右ブレ（スウェー）を防ぎます。' }),
             makeExercise('cable_pallof', { sets: Math.max(2, baseSets - 1), tag: '体幹・ゴルフ', formTip: 'ケーブルを横から引き、胸の前で2秒キープして体幹の軸を感じます。' }),
-            makeExercise('cardio', { defaultWeight: cardioMin + extraCardio, formTip: '心拍120〜130目安の早歩きまたはバイクで脂肪燃焼。' })
+            ...makeFinishExercises(cardioMin + extraCardio)
           ]
         },
         {
@@ -1304,7 +1425,7 @@
             makeExercise('lat_pulldown', { variation: '逆手アンダーグリップ', sets: baseSets, tag: 'ゴルフ安定', formTip: '胸を張って鎖骨〜みぞおちへ肘を引きます。' }),
             makeExercise('seated_row', { sets: Math.max(2, baseSets - 1), tag: 'ゴルフ安定', formTip: '骨盤を立てて座り、肩甲骨を寄せて1秒止めます。' }),
             makeExercise('rotary_torso', { sets: Math.max(2, baseSets - 1), tag: '体幹・ゴルフ', formTip: '腕ではなくお腹の捻転でゆっくり動かします。' }),
-            makeExercise('cardio', { defaultWeight: cardioMin + extraCardio, formTip: '会話できる程度の楽な有酸素で仕上げましょう。' })
+            ...makeFinishExercises(cardioMin + extraCardio)
           ]
         }
       ];
@@ -1325,7 +1446,7 @@
             }),
             makeExercise('leg_curl', { sets: baseSets, tag: 'ゴルフ安定', formTip: '股関節をシート頂点に合わせ、戻す動作を2秒かけて丁寧に。' }),
             makeExercise('abd_add', { sets: Math.max(2, baseSets - 1), tag: 'ゴルフ安定', formTip: 'お尻横と内ももを刺激し、スイング時の軸ブレを防止します。' }),
-            makeExercise('cardio', { defaultWeight: cardioMin + extraCardio, formTip: '体重負荷を抑えるため傾斜5〜8%の早歩きがおすすめです。' })
+            ...makeFinishExercises(cardioMin + extraCardio)
           ]
         },
         {
@@ -1343,19 +1464,19 @@
                 : '背もたれに背中をつけ、腰を反らさず真上へ押し上げます。'
             }),
             makeExercise('abdominal', { sets: Math.max(2, baseSets - 1), tag: '体幹・ゴルフ', formTip: '息を吐きながらおへそを覗き込むように丸めます。' }),
-            makeExercise('cardio', { defaultWeight: Math.max(10, cardioMin - 5 + extraCardio), formTip: 'バイクまたは傾斜ウォークで軽快に燃焼します。' })
+            ...makeFinishExercises(Math.max(10, cardioMin - 5 + extraCardio))
           ]
         },
         {
           id: 'day3', badge: 'Day 3', title: '背中・体幹回旋＆FIT-GOLF',
-          desc: 'ゴルフの再現性に直結する「背中＋捻転＋抗回旋」を鍛え、仕上げにFIT-GOLFまたは有酸素へ。',
+          desc: 'ゴルフの再現性に直結する「背中＋捻転＋抗回旋」を鍛え、仕上げは傾斜ウォーク／バイク／FIT-GOLFから任意で複数可。',
           durationMin: mins,
           exercises: [
             makeExercise('lat_pulldown', { variation: '逆手アンダーグリップ', sets: baseSets, tag: 'ゴルフ安定', formTip: '手のひらを自分側に向け、胸を張りながら肘を脇腹方向へ引きます。' }),
             makeExercise('seated_row', { sets: Math.max(2, baseSets - 1), tag: 'ゴルフ安定', formTip: '骨盤を立てて反動を抑え、肩甲骨を寄せて1秒静止します。' }),
             makeExercise('rotary_torso', { sets: Math.max(2, baseSets - 1), tag: '体幹・ゴルフ', formTip: '腕ではなく下腹部と脇腹でゆっくり捻転します。' }),
             makeExercise('cable_machine', { variation: 'ウッドチョップ', sets: Math.max(2, baseSets - 1), tag: '体幹・ゴルフ', formTip: '下半身を安定させて斜め上→斜め下へ体幹連動で引きます。' }),
-            makeExercise('fit_golf', { defaultWeight: Math.max(15, cardioMin), tag: 'ゴルフ安定', formTip: '体幹が入った直後にハーフスイングで軸を確認すると定着が早いです。' })
+            ...makeFinishExercises(15, { golfMin: Math.max(15, cardioMin), golfTip: '体幹が入った直後にハーフスイングで軸を確認すると定着が早いです。' })
           ]
         }
       ];
@@ -1369,7 +1490,7 @@
             makeExercise('lower_back', { sets: Math.max(2, baseSets - 1), tag: 'ゴルフ安定', formTip: '反りすぎず頭〜お尻を一直線で1秒キープ。' }),
             makeExercise('cable_pallof', { sets: Math.max(2, baseSets - 1), tag: '体幹・ゴルフ', formTip: '横から引っ張られる力に耐えて体幹の芯を強化します。' }),
             makeExercise('cable_machine', { variation: 'フェイスプル', sets: Math.max(2, baseSets - 1), tag: 'ゴルフ安定', formTip: 'ロープを顔の高さへ引き、肩甲骨を寄せて猫背を防ぎます。' }),
-            makeExercise('cardio', { defaultWeight: cardioMin + extraCardio, formTip: '体組成計でチェックしてから有酸素＋サウナも最高です。' })
+            ...makeFinishExercises(cardioMin + extraCardio)
           ]
         });
       }
@@ -1382,8 +1503,7 @@
           exercises: [
             makeExercise('leg_ext', { defaultWeight: 20, sets: 2, tag: '回復・調整', formTip: '軽めの重さで血流を促す意識で丁寧に動かします。' }),
             makeExercise('leg_raise', { sets: 2, tag: '体幹・ゴルフ', formTip: '最初は膝を曲げたニーレイズでOK。腰が反らない範囲で。' }),
-            makeExercise('fit_golf', { defaultWeight: 20, tag: 'ゴルフ安定', formTip: '7割スイングでリズムと方向性だけ確認しましょう。' }),
-            makeExercise('cardio', { defaultWeight: 15, tag: '回復・調整', formTip: '心拍115前後の楽なウォーキング後、サウナで仕上げましょう。' })
+            ...makeFinishExercises(15, { golfMin: 20, walkTip: '心拍115前後の楽なウォーキング後、サウナで仕上げましょう。' })
           ]
         });
       }
@@ -1554,10 +1674,10 @@
       title: d.title || `メニュー ${idx + 1}`,
       desc: d.desc || '',
       durationMin: Number(d.durationMin) || weekPlan.minutesPerSession || 55,
-      exercises: Array.isArray(d.exercises) ? d.exercises.map(ex => {
+      exercises: Array.isArray(d.exercises) ? expandFinishExercises(d.exercises.map(ex => {
         const mKey = MACHINE_CATALOG[ex.machineKey] ? ex.machineKey : 'leg_press';
         return makeExercise(mKey, ex);
-      }) : []
+      })) : []
     }));
 
     const activeDayValid = weekPlan.days.some(d => d.id === parsed.activeDayId);
@@ -1858,10 +1978,10 @@
 
     if (mode === 'short') {
       const strengths = list.filter(ex => !ex.isCardio).slice(0, 3);
-      const cardios = list.filter(ex => ex.isCardio).slice(0, 1);
+      const cardios = list.filter(ex => ex.isCardio);
       return [...strengths, ...cardios].map(ex => {
         if (ex.isCardio) {
-          return Object.assign({}, ex, { _modeWeightOverride: 10, _modeSetsOverride: 1, _modeNote: '時短10分' });
+          return Object.assign({}, ex, { _modeWeightOverride: 10, _modeSetsOverride: 1, _modeNote: '時短10分・任意' });
         }
         return Object.assign({}, ex, { _modeSetsOverride: 2, _modeNote: '時短2セット' });
       });
@@ -1984,7 +2104,9 @@
         status = 'up';
         statusLabel = '時間＋5分';
         badgeClass = 'bg-emerald-100 text-emerald-800';
-        reason = `余裕あり（+3回相当）だったため、次回は ${nextWeight}分（または傾斜+1%）へ伸ばしましょう。`;
+        reason = ex.machineKey === 'cardio_bike'
+          ? `余裕ありだったため、次回は ${nextWeight}分（または負荷レベル+1）へ伸ばしましょう。`
+          : `余裕あり（+3回相当）だったため、次回は ${nextWeight}分（または傾斜+1%）へ伸ばしましょう。`;
       } else if (rir === 'pain' || rir === 'max0') {
         nextWeight = Math.max(10, Math.round(baseW - 5));
         status = 'down';
@@ -2159,10 +2281,15 @@
     const gymDates = new Set(recentSessions.map(s => s.date));
     let totalVolume = 0;
     let totalCardioMin = 0;
+    const cardioBreakdown = { walk: 0, bike: 0, golf: 0, other: 0, estKcal: 0 };
     recentSessions.forEach(s => {
       if (s.isCardio) {
         const mins = Array.isArray(s.sets) ? s.sets.reduce((acc, st) => acc + (Number(st.weight) || 0), 0) : 0;
         totalCardioMin += mins;
+        const type = s.cardioType || (s.machineKey === 'cardio_walk' ? 'walk' : s.machineKey === 'cardio_bike' ? 'bike' : s.machineKey === 'fit_golf' ? 'golf' : 'other');
+        if (cardioBreakdown[type] != null) cardioBreakdown[type] += mins; else cardioBreakdown.other += mins;
+        const m = s.metrics || (s.sets && s.sets[0] && s.sets[0].metrics);
+        if (m && m.estKcal) cardioBreakdown.estKcal += Number(m.estKcal) || 0;
       } else if (!s.isAssist && !s.isBodyweight) {
         totalVolume += Number(s.volume) || 0;
       }
@@ -2198,6 +2325,11 @@
       gymDays: gymDates.size,
       totalVolume: Math.round(totalVolume),
       totalCardioMin: Math.round(totalCardioMin),
+      cardioBreakdown: {
+        walk: Math.round(cardioBreakdown.walk), bike: Math.round(cardioBreakdown.bike),
+        golf: Math.round(cardioBreakdown.golf), other: Math.round(cardioBreakdown.other),
+        estKcal: Math.round(cardioBreakdown.estKcal)
+      },
       saunaDays: recentSaunas.length,
       streakWeeks
     };
@@ -2275,7 +2407,7 @@
     state.sessions.slice(-40).forEach(s => {
       const label = `${s.machineKey}（${s.name}）`;
       if (!latestByMachine[label]) latestByMachine[label] = [];
-      const setSummary = (s.sets || []).map(st => `${st.weight}x${st.reps}`).join(', ');
+      const setSummary = s.isCardio ? formatCardioDetail(s) : (s.sets || []).map(st => `${st.weight}x${st.reps}`).join(', ');
       const rirLabel = s.rir === 'easy3' ? '余裕3回+' : s.rir === 'good12' ? '適正1-2回' : s.rir === 'max0' ? '限界0回' : '違和感';
       latestByMachine[label].push(`${s.date}: [${setSummary}] 余力=${rirLabel}${s.estimated1RM ? ` 推定1RM=${s.estimated1RM}kg` : ''}`);
     });
@@ -2284,7 +2416,7 @@
       : '- まだ記録なし（初心者・フォーム習得期として安全な初期目安で提案してください）';
 
     const catalogLines = Object.values(MACHINE_CATALOG)
-      .filter(m => m.machineKey !== 'body_comp' && m.machineKey !== 'fit_sauna')
+      .filter(m => !['body_comp','fit_sauna','cardio'].includes(m.machineKey))
       .map(m => `${m.machineKey}: ${m.name}（${m.area}${m.isAssist ? '/アシスト式・大ほど楽' : ''}${m.isCardio ? '/時間(分)' : ''}）`)
       .join('\n');
 
@@ -2311,14 +2443,15 @@ ${recentWeights || '記録なし'}
 ${recentNutrition || '記録なし'}
 
 ## 今週の運動量（直近7日）
-- ジム訪問: ${score.gymDays}日 / 総ボリューム: ${score.totalVolume}kg / 有酸素: ${score.totalCardioMin}分 / サウナ: ${score.saunaDays}回 / 継続: ${score.streakWeeks}週
+- ジム訪問: ${score.gymDays}日 / 総ボリューム: ${score.totalVolume}kg / 有酸素: ${score.totalCardioMin}分（傾斜ウォーク${score.cardioBreakdown.walk}分・バイク${score.cardioBreakdown.bike}分・FIT-GOLF${score.cardioBreakdown.golf}分${score.cardioBreakdown.estKcal ? `・ウォーク推定消費約${score.cardioBreakdown.estKcal}kcal` : ''}） / サウナ: ${score.saunaDays}回 / 継続: ${score.streakWeeks}週
 
 ## 直近のトレーニング実績
 ${sessionLines}
 
 ## 来週の条件（必ず厳守）
 - 通える日数: ${days}日（days配列をちょうど${days}件作成）
-- 1回の標準時間: 約${mins}分（筋トレ3〜4種目＋有酸素/FIT-GOLFで収まる量）
+- 1回の標準時間: 約${mins}分（筋トレ3〜4種目＋仕上げで収まる量）
+- 仕上げは cardio_walk（傾斜ウォーク）／cardio_bike（バイク）／fit_golf（FIT-GOLF）を任意・複数可として同日に並べてよい（同日に組み合わせて行う日があるため）。旧 cardio は使わないこと
 - テーマ: ${focusLabel}
 - ゴルフ予定: ${golfNote}
 - 体調・要望: ${condNote}
@@ -2438,7 +2571,7 @@ ${catalogLines}
         title: String(d.title || `トレーニング ${idx + 1}`),
         desc: String(d.desc || ''),
         durationMin: Math.max(20, Math.min(120, Number(d.durationMin) || Number(meta.minutesPerSession) || 55)),
-        exercises
+        exercises: expandFinishExercises(exercises)
       };
     });
 
@@ -2816,8 +2949,9 @@ ${catalogLines}
       modeNotice.className = 'hidden';
     }
 
-    const doneCount = effExercises.filter(ex => isExerciseLoggedToday(ex)).length;
-    const totalCount = effExercises.length;
+    const coreExercises = effExercises.filter(ex => !ex.optionalFinish);
+    const doneCount = coreExercises.filter(ex => isExerciseLoggedToday(ex)).length;
+    const totalCount = coreExercises.length;
     document.getElementById('dayProgressText').textContent = `${doneCount} / ${totalCount}`;
     document.getElementById('dayProgressBar').style.width = `${totalCount ? (doneCount / totalCount) * 100 : 0}%`;
 
@@ -2876,6 +3010,36 @@ ${catalogLines}
         `);
       }
 
+      // 有酸素メトリクス入力（前回値を初期値にする）
+      const latestMetrics = (prog.latest && (prog.latest.metrics || (prog.latest.sets && prog.latest.sets[0] && prog.latest.sets[0].metrics))) || {};
+      const metricDefaults = Object.assign({}, ex.defaultMetrics || {}, latestMetrics);
+      const metricStepper = (field, label, value, stepVal, unitLabel, minV, maxV) => `
+        <div class="flex items-center gap-1.5 flex-1 min-w-[8.5rem]">
+          <span class="text-[11px] font-bold text-slate-600 shrink-0">${label}</span>
+          <button type="button" data-action="step-metric" data-target="${field}" data-delta="-${stepVal}" class="w-7 h-8 shrink-0 rounded-lg bg-white border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-100">−</button>
+          <input type="number" step="${stepVal}" min="${minV}" max="${maxV}" data-field="${field}" value="${value}" class="w-full min-w-[3rem] h-8 rounded-lg border border-slate-300 bg-white px-1 text-center text-sm font-extrabold tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <span class="text-[10px] font-bold text-slate-500 shrink-0">${unitLabel}</span>
+          <button type="button" data-action="step-metric" data-target="${field}" data-delta="${stepVal}" class="w-7 h-8 shrink-0 rounded-lg bg-white border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-100">＋</button>
+        </div>`;
+      let metricsHtml = '';
+      if (ex.machineKey === 'cardio_walk') {
+        const inc0 = metricDefaults.incline != null ? metricDefaults.incline : 6;
+        const spd0 = metricDefaults.speed != null ? metricDefaults.speed : 5.0;
+        const kcal0 = estimateWalkKcal(displayWeight, spd0, inc0, getLatestBodyWeightKg());
+        metricsHtml = `
+          <div class="mt-1.5 flex flex-wrap gap-1.5" data-metrics-container>
+            ${metricStepper('metric-incline', '傾斜', inc0, 0.5, '%', 0, 20)}
+            ${metricStepper('metric-speed', '速度', spd0, 0.1, 'km/h', 1, 12)}
+          </div>
+          <p class="mt-1 text-[11px] font-bold text-sky-700 tabular-nums" data-est-kcal>推定消費 約${kcal0}kcal（ACSM歩行式・体重${getLatestBodyWeightKg()}kg換算の推定）</p>`;
+      } else if (ex.machineKey === 'cardio_bike') {
+        const load0 = metricDefaults.loadLevel != null ? metricDefaults.loadLevel : 5;
+        metricsHtml = `
+          <div class="mt-1.5 flex flex-wrap gap-1.5" data-metrics-container>
+            ${metricStepper('metric-load', '負荷レベル', load0, 1, '', 1, 30)}
+          </div>`;
+      }
+
       const targetSummary = ex.isCardio
         ? `目標 ${displayWeight}分`
         : ex.isAssist
@@ -2893,6 +3057,7 @@ ${catalogLines}
                 <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${tagCls}">${escapeHtml(ex.tag)}</span>
                 ${ex.variation && ex.variation !== '基本' ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-700">${escapeHtml(ex.variation)}</span>` : ''}
                 ${ex._modeNote ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-100 text-amber-800">${escapeHtml(ex._modeNote)}</span>` : ''}
+                ${ex.optionalFinish ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-100 text-sky-800">任意・複数可／未実施はスキップOK</span>' : ''}
                 ${doneToday ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-600 text-white">今日完了 ✓</span>' : ''}
               </div>
               <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">${escapeHtml(ex.name)}</h3>
@@ -2925,6 +3090,7 @@ ${catalogLines}
           <div class="mt-3 space-y-1.5" data-sets-container>
             ${setRowsHtml.join('')}
           </div>
+          ${metricsHtml}
           ${!ex.isCardio ? `
             <button type="button" data-action="add-set" class="mt-1.5 w-full py-1.5 rounded-xl border border-dashed border-slate-300 text-[11px] font-bold text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition">
               ＋ セットを追加
@@ -3073,6 +3239,9 @@ ${catalogLines}
     document.getElementById('scoreGymDays').textContent = `${sc.gymDays}日`;
     document.getElementById('scoreVolume').textContent = `${sc.totalVolume.toLocaleString()}kg`;
     document.getElementById('scoreCardioMin').textContent = `${sc.totalCardioMin}分`;
+    const bd = sc.cardioBreakdown || { walk: 0, bike: 0, golf: 0, other: 0, estKcal: 0 };
+    document.getElementById('scoreCardioBreakdown').textContent =
+      `仕上げ内訳（直近7日）：傾斜ウォーク ${bd.walk}分／バイク ${bd.bike}分／FIT-GOLF ${bd.golf}分${bd.other ? `／その他有酸素 ${bd.other}分` : ''}${bd.estKcal ? `／ウォーク推定消費 約${bd.estKcal}kcal` : ''}`;
     document.getElementById('scoreSaunaDays').textContent = `${sc.saunaDays}回`;
 
     // ゴルフ身体成長スコア
@@ -3213,7 +3382,7 @@ ${catalogLines}
       histEl.innerHTML = state.sessions.slice().reverse().slice(0, 25).map(s => {
         const rb = rirMap[s.rir] || rirMap.good12;
         const detail = s.isCardio
-          ? `${(s.sets || []).reduce((acc, st) => acc + (Number(st.weight) || 0), 0)}分`
+          ? formatCardioDetail(s)
           : (s.sets || []).map(st => `${s.isAssist ? '補助' : ''}${s.isBodyweight ? '自重' : st.weight + 'kg'}×${st.reps}`).join(' / ');
         return `
           <div class="flex items-start justify-between gap-2 py-2.5 border-b border-slate-100 text-xs">
@@ -3340,6 +3509,21 @@ ${catalogLines}
   });
 
   // 種目カード内の操作（イベント委譲）
+  function refreshWalkKcal(card) {
+    if (!card || card.dataset.machine !== 'cardio_walk') return;
+    const el = card.querySelector('[data-est-kcal]');
+    if (!el) return;
+    const mins = parseFloat(card.querySelector('[data-field="set-weight"]')?.value) || 0;
+    const inc = parseFloat(card.querySelector('[data-field="metric-incline"]')?.value) || 0;
+    const spd = parseFloat(card.querySelector('[data-field="metric-speed"]')?.value) || 0;
+    const kg = getLatestBodyWeightKg();
+    el.textContent = `推定消費 約${estimateWalkKcal(mins, spd, inc, kg)}kcal（ACSM歩行式・体重${kg}kg換算の推定）`;
+  }
+  document.getElementById('exerciseList').addEventListener('input', e => {
+    const card = e.target.closest ? e.target.closest('[data-ex-card]') : null;
+    if (card) refreshWalkKcal(card);
+  });
+
   document.getElementById('exerciseList').addEventListener('click', e => {
     const btn = e.target.closest('button[data-action]');
     if (!btn) return;
@@ -3367,6 +3551,18 @@ ${catalogLines}
       const delta = parseFloat(btn.dataset.delta) || 0;
       const next = Math.max(0, Number(((parseFloat(input.value) || 0) + delta).toFixed(1)));
       input.value = next;
+      return;
+    }
+
+    if (action === 'step-metric' && card) {
+      const input = card.querySelector(`[data-field="${btn.dataset.target}"]`);
+      if (!input) return;
+      const delta = parseFloat(btn.dataset.delta) || 0;
+      const minV = parseFloat(input.min) || 0;
+      const maxV = parseFloat(input.max) || 999;
+      const next = Math.min(maxV, Math.max(minV, Number(((parseFloat(input.value) || 0) + delta).toFixed(1))));
+      input.value = next;
+      refreshWalkKcal(card);
       return;
     }
 
@@ -3461,6 +3657,21 @@ ${catalogLines}
         return;
       }
 
+      // 有酸素メトリクス（分数はsets[0].weightにも互換保持）
+      let metrics = null;
+      if (ex.isCardio) {
+        const totalMin = sets.reduce((acc, st) => acc + (Number(st.weight) || 0), 0);
+        metrics = { minutes: totalMin };
+        if (ex.machineKey === 'cardio_walk') {
+          metrics.incline = parseFloat(card.querySelector('[data-field="metric-incline"]')?.value) || 0;
+          metrics.speed = parseFloat(card.querySelector('[data-field="metric-speed"]')?.value) || 0;
+          metrics.estKcal = estimateWalkKcal(totalMin, metrics.speed, metrics.incline, getLatestBodyWeightKg());
+        } else if (ex.machineKey === 'cardio_bike') {
+          metrics.loadLevel = parseFloat(card.querySelector('[data-field="metric-load"]')?.value) || 0;
+        }
+        if (sets[0]) sets[0].metrics = metrics;
+      }
+
       const rirGroup = card.querySelector('[data-rir-group]');
       const rir = rirGroup ? (rirGroup.dataset.selected || 'good12') : 'good12';
       const volume = ex.isCardio ? 0 : Math.round(sets.reduce((acc, s) => acc + s.weight * s.reps, 0));
@@ -3481,6 +3692,8 @@ ${catalogLines}
         isCardio: Boolean(ex.isCardio),
         isBodyweight: Boolean(ex.isBodyweight),
         sets,
+        metrics,
+        cardioType: ex.cardioType || '',
         rir,
         estimated1RM,
         volume,
@@ -4057,6 +4270,10 @@ ${catalogLines}
     extractYouTubeVideoId,
     calcEstimated1RM,
     buildGeminiPromptText,
+    expandFinishExercises,
+    estimateWalkKcal,
+    formatCardioDetail,
+    computeWeeklyScore,
     buildSanitizedPayload,
     encodeBase64Utf8,
     decodeBase64Utf8,
