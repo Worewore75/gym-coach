@@ -57,6 +57,7 @@
       <div class="text-right shrink-0">
         <div class="text-[10px] text-emerald-200/80">現在 / 目標まで</div>
         <div id="headerWeightSummary" class="text-sm sm:text-base font-extrabold tabular-nums">92.0kg / 残14.0kg</div>
+        <div id="syncHeaderBadge" class="text-[10px] font-bold text-emerald-200/80 tabular-nums">同期状態を確認中</div>
       </div>
     </div>
   </header>
@@ -369,7 +370,17 @@
             <label for="muscleMassInput" class="block text-xs font-semibold text-slate-600 mb-1">筋肉量 (kg)</label>
             <input type="number" step="0.1" min="20" max="120" id="muscleMassInput" placeholder="体組成計の値（任意）" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500">
           </div>
+          <div>
+            <label for="weightTimingSelect" class="block text-xs font-semibold text-slate-600 mb-1">測定タイミング</label>
+            <select id="weightTimingSelect" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="morning">朝（起床後）</option>
+              <option value="pre" selected>運動前</option>
+              <option value="post">運動後</option>
+              <option value="other">その他</option>
+            </select>
+          </div>
         </div>
+        <p class="text-[11px] text-slate-500">同じタイミングで週2〜3回測ると、7日平均と傾向線でブレに強くなります。</p>
         <div>
           <label for="weightMemoInput" class="block text-xs font-semibold text-slate-600 mb-1">一言メモ（任意）</label>
           <input type="text" id="weightMemoInput" placeholder="例：FIT-GOLFで7Iのミート率UP／サウナでスッキリ" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
@@ -377,6 +388,45 @@
         <button type="button" id="saveWeightBtn" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-sm transition">
           体重・体組成を保存
         </button>
+      </div>
+
+      <!-- 食事の簡易記録 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">🍚 食事の簡易記録（1日1回）</h3>
+          <p class="text-xs text-slate-500 mt-0.5">正確なカロリー計算は不要です。目安でOK。体重の推移と並べて、きなこが食事側の調整を提案します。</p>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label for="nutritionDateInput" class="block text-xs font-semibold text-slate-600 mb-1">日付</label>
+            <input type="date" id="nutritionDateInput" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label for="nutritionKcalInput" class="block text-xs font-semibold text-slate-600 mb-1">摂取カロリー目安 (kcal)</label>
+            <input type="number" step="50" min="0" max="10000" id="nutritionKcalInput" placeholder="例：2200" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label for="nutritionProteinInput" class="block text-xs font-semibold text-slate-600 mb-1">たんぱく質 (g)</label>
+            <input type="number" step="5" min="0" max="400" id="nutritionProteinInput" placeholder="例：120" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div class="flex items-end gap-3 pb-2">
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+              <input type="checkbox" id="nutritionAlcoholCheckbox" class="w-4 h-4 accent-emerald-600">飲酒
+            </label>
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+              <input type="checkbox" id="nutritionEatingOutCheckbox" class="w-4 h-4 accent-emerald-600">外食
+            </label>
+          </div>
+        </div>
+        <div>
+          <label for="nutritionMemoInput" class="block text-xs font-semibold text-slate-600 mb-1">一言メモ（任意）</label>
+          <input type="text" id="nutritionMemoInput" placeholder="例：夜は焼肉＋ビール2杯／昼はプロテイン追加" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <button type="button" id="saveNutritionBtn" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-sm transition">
+          食事を保存
+        </button>
+        <div id="nutritionSummary" class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">まだ食事記録がありません。</div>
+        <div id="nutritionList" class="space-y-1"></div>
       </div>
 
       <!-- 体重推移グラフ -->
@@ -542,7 +592,11 @@
           <button type="button" id="openResetModalBtn" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition">
             初期状態にリセット
           </button>
+          <button type="button" id="cleanupDuplicatesBtn" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+            過去の重複記録を整理
+          </button>
         </div>
+        <p class="text-[11px] text-slate-500">同じ日に同じ種目が複数保存されている場合、最後に保存した記録だけを残して整理します。</p>
       </div>
     </section>
   </main>
@@ -1385,6 +1439,7 @@
         { date: t, weight: 92.0, bodyFat: null, muscleMass: null, memo: 'スタート基準' }
       ],
       saunaLogs: [],
+      nutritionLogs: [],
       favoriteVideos: {},
       geminiSettings: {
         apiKey: '',
@@ -1537,6 +1592,14 @@
       sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
       weights: Array.isArray(parsed.weights) && parsed.weights.length ? parsed.weights : base.weights,
       saunaLogs: Array.isArray(parsed.saunaLogs) ? parsed.saunaLogs : [],
+      nutritionLogs: Array.isArray(parsed.nutritionLogs) ? parsed.nutritionLogs.filter(n => n && n.date).map(n => ({
+        date: String(n.date),
+        kcal: n.kcal != null && !Number.isNaN(Number(n.kcal)) ? Number(n.kcal) : null,
+        protein: n.protein != null && !Number.isNaN(Number(n.protein)) ? Number(n.protein) : null,
+        alcohol: Boolean(n.alcohol),
+        eatingOut: Boolean(n.eatingOut),
+        memo: String(n.memo || '')
+      })) : [],
       favoriteVideos: (parsed.favoriteVideos && typeof parsed.favoriteVideos === 'object') ? parsed.favoriteVideos : {},
       geminiSettings,
       syncSettings
@@ -1610,9 +1673,37 @@
   let lastSyncedPayloadHash = '';
 
   function updateSyncStatusUI() {
-    const el = document.getElementById('syncStatusText');
-    if (!el || !state.syncSettings) return;
+    if (!state.syncSettings) return;
     const s = state.syncSettings;
+    const badge = document.getElementById('syncHeaderBadge');
+    if (badge) {
+      let text;
+      let cls = 'text-[10px] font-bold tabular-nums ';
+      if (!s.token) {
+        text = '🐱 同期未設定';
+        cls += 'text-slate-300';
+      } else if (syncInFlight) {
+        text = '🐱 同期中…';
+        cls += 'text-sky-300';
+      } else if (s.lastSyncStatus && s.lastSyncStatus.includes('失敗')) {
+        text = '⚠️ 未同期（設定を確認）';
+        cls += 'text-rose-300';
+      } else if (!s.autoSync) {
+        text = '🐱 手動同期のみ';
+        cls += 'text-amber-300';
+      } else if (lastSyncedPayloadHash && sanitizedPayloadHash(buildSanitizedPayload()) === lastSyncedPayloadHash) {
+        const t = s.lastSyncedAt ? new Date(s.lastSyncedAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '';
+        text = `🐱 同期済み ${t}`;
+        cls += 'text-emerald-300';
+      } else {
+        text = '🐱 同期待ち…';
+        cls += 'text-amber-300';
+      }
+      badge.textContent = text;
+      badge.className = cls;
+    }
+    const el = document.getElementById('syncStatusText');
+    if (!el) return;
     if (!s.token) {
       el.textContent = '未設定です。トークンを入れて「同期設定を保存」→「今すぐ同期する」を押してください。';
       return;
@@ -1622,6 +1713,7 @@
   }
 
   function scheduleAutoSync() {
+    updateSyncStatusUI();
     if (!state.syncSettings || !state.syncSettings.autoSync || !state.syncSettings.token) return;
     if (sanitizedPayloadHash(buildSanitizedPayload()) === lastSyncedPayloadHash) return;
     if (syncTimer) clearTimeout(syncTimer);
@@ -1671,6 +1763,7 @@
     const hash = sanitizedPayloadHash(payload);
     if (!manual && hash === lastSyncedPayloadHash) return true;
     syncInFlight = true;
+    updateSyncStatusUI();
     try {
       const url = githubContentsUrl(s);
       let lastError = null;
@@ -1716,6 +1809,7 @@
       return false;
     } finally {
       syncInFlight = false;
+      updateSyncStatusUI();
     }
   }
 
@@ -1988,16 +2082,36 @@
     const remain = Math.max(0, latestW - goalW);
     const pct = totalToLose > 0 ? Math.max(0, Math.min(100, (lost / totalToLose) * 100)) : 100;
 
+    // 直近7日平均（日々の水分ブレをならす）
+    const latestMs = new Date(latestEntry.date + 'T00:00:00').getTime();
+    const last7 = sorted.filter(w => {
+      const ms = new Date(w.date + 'T00:00:00').getTime();
+      return ms <= latestMs && (latestMs - ms) <= 6 * 86400000;
+    });
+    const avg7 = last7.length ? last7.reduce((a, w) => a + Number(w.weight), 0) / last7.length : latestW;
+
     let weeklyRate = null; // 負の値＝減量ペース
     let etaText = '2回目以降の記録で自動予測します';
-    let etaSub = '週1回、店内の体組成計で測ると精度が上がります';
+    let etaSub = '同じタイミングで週2〜3回測ると精度が上がります';
 
     if (sorted.length >= 2) {
       const first = sorted[0];
-      const dSpan = Math.max(1, Math.round((new Date(latestEntry.date + 'T00:00:00') - new Date(first.date + 'T00:00:00')) / 86400000));
-      const diff = latestW - Number(first.weight);
+      const dSpan = Math.max(1, Math.round((latestMs - new Date(first.date + 'T00:00:00')) / 86400000));
       if (dSpan >= 3) {
-        weeklyRate = diff / (dSpan / 7);
+        // 記録が十分あれば直近28日、少なければ全期間の回帰直線の傾きを使う
+        const recent28 = sorted.filter(w => (latestMs - new Date(w.date + 'T00:00:00')) <= 27 * 86400000);
+        const trendSet = recent28.length >= 6 ? recent28 : sorted;
+        if (trendSet.length >= 3) {
+          const xs = trendSet.map(w => (new Date(w.date + 'T00:00:00') - latestMs) / 86400000);
+          const ys = trendSet.map(w => Number(w.weight));
+          const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+          const my = ys.reduce((a, b) => a + b, 0) / ys.length;
+          const denom = xs.reduce((a, x) => a + (x - mx) * (x - mx), 0);
+          weeklyRate = denom > 0 ? (xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / denom) * 7 : null;
+        }
+        if (weeklyRate == null) {
+          weeklyRate = (latestW - Number(first.weight)) / (dSpan / 7);
+        }
         if (remain <= 0.05) {
           etaText = '🎉 目標体重に到達しました！';
           etaSub = '筋肉とゴルフの調子を維持するステージです';
@@ -2009,10 +2123,10 @@
           const m = etaDate.getMonth() + 1;
           const d = etaDate.getDate();
           etaText = `${y}年${m}月${d}日ごろ（あと約${Math.ceil(weeksLeft)}週）`;
-          etaSub = `現在ペース：週 ${weeklyRate.toFixed(2)}kg（推奨は週−0.5〜−0.7kg）`;
+          etaSub = `7日平均 ${avg7.toFixed(1)}kg／傾向ペース：週 ${weeklyRate.toFixed(2)}kg（推奨は週−0.5〜−0.7kg）`;
         } else {
           etaText = '現在はほぼ横ばい／調整期';
-          etaSub = `直近ペース：週 ${weeklyRate >= 0 ? '+' : ''}${weeklyRate.toFixed(2)}kg。まずは週−0.5kgペースを取り戻しましょう`;
+          etaSub = `7日平均 ${avg7.toFixed(1)}kg／傾向ペース：週 ${weeklyRate >= 0 ? '+' : ''}${weeklyRate.toFixed(2)}kg。まずは週−0.5kgペースを取り戻しましょう`;
         }
       } else {
         etaSub = '記録の間隔が3日以上になると達成予定日を自動計算します';
@@ -2032,7 +2146,7 @@
     }
 
     return {
-      startW, goalW, latestW, latestEntry, remain, pct, weeklyRate, etaText, etaSub, muscleGuard
+      startW, goalW, latestW, latestEntry, remain, pct, weeklyRate, etaText, etaSub, muscleGuard, avg7
     };
   }
 
@@ -2152,6 +2266,9 @@
     const recentWeights = state.weights.slice(-6).map(w =>
       `${w.date}: ${w.weight}kg${w.bodyFat != null ? ` / 体脂肪${w.bodyFat}%` : ''}${w.muscleMass != null ? ` / 筋肉量${w.muscleMass}kg` : ''}`
     ).join('\n');
+    const recentNutrition = (state.nutritionLogs || []).slice().sort((a, b) => a.date.localeCompare(b.date)).slice(-7).map(n =>
+      `${n.date}: ${n.kcal != null ? n.kcal + 'kcal' : ''}${n.protein != null ? ' / たんぱく質' + n.protein + 'g' : ''}${n.alcohol ? ' / 飲酒あり' : ''}${n.eatingOut ? ' / 外食' : ''}${n.memo ? ' / ' + n.memo : ''}`
+    ).join('\n');
 
     // 種目ごとの直近2回分の実績要約
     const latestByMachine = {};
@@ -2189,6 +2306,9 @@
 
 ## 直近の体重・体組成
 ${recentWeights || '記録なし'}
+
+## 直近の食事記録
+${recentNutrition || '記録なし'}
 
 ## 今週の運動量（直近7日）
 - ジム訪問: ${score.gymDays}日 / 総ボリューム: ${score.totalVolume}kg / 有酸素: ${score.totalCardioMin}分 / サウナ: ${score.saunaDays}回 / 継続: ${score.streakWeeks}週
@@ -2714,7 +2834,8 @@ ${catalogLines}
       const displaySets = ex._modeSetsOverride != null ? ex._modeSetsOverride : target.sets;
       const unit = ex.isCardio ? '分' : 'kg';
       const step = ex.stepKg || (ex.isCardio ? 5 : 2.5);
-      const selectedRir = prog.hasLog ? (prog.latest.rir || 'good12') : 'good12';
+      // 余力は前回の値を引き継がず、毎回「適正」を初期値にして押し忘れの誤記録を防ぐ
+      const selectedRir = 'good12';
 
       const tagCls = ex.golfAxis === 'core'
         ? 'bg-indigo-100 text-indigo-800'
@@ -2977,6 +3098,14 @@ ${catalogLines}
       const sorted = state.weights.slice().sort((a, b) => a.date.localeCompare(b.date));
       const labels = sorted.map(w => w.date.slice(5));
       const values = sorted.map(w => Number(w.weight));
+      const avgLine = sorted.map(w => {
+        const ms = new Date(w.date + 'T00:00:00').getTime();
+        const win = sorted.filter(x => {
+          const xms = new Date(x.date + 'T00:00:00').getTime();
+          return xms <= ms && (ms - xms) <= 6 * 86400000;
+        });
+        return Number((win.reduce((a, x) => a + Number(x.weight), 0) / win.length).toFixed(2));
+      });
       const goalLine = sorted.map(() => diet.goalW);
       const minV = Math.min(...values, diet.goalW);
       const maxV = Math.max(...values, diet.startW);
@@ -2996,6 +3125,15 @@ ${catalogLines}
               tension: 0.25,
               pointRadius: 4,
               pointBackgroundColor: '#059669'
+            },
+            {
+              label: '7日平均 (kg)',
+              data: avgLine,
+              borderColor: '#F59E0B',
+              borderWidth: 2,
+              pointRadius: 0,
+              fill: false,
+              tension: 0.25
             },
             {
               label: `目標 (${diet.goalW.toFixed(1)}kg)`,
@@ -3024,6 +3162,42 @@ ${catalogLines}
       });
     }
 
+    // 食事記録の表示
+    const nutDateEl = document.getElementById('nutritionDateInput');
+    if (nutDateEl && !nutDateEl.value) nutDateEl.value = todayStr();
+    const nutSorted = (state.nutritionLogs || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+    const nutSummaryEl = document.getElementById('nutritionSummary');
+    if (nutSummaryEl) {
+      if (!nutSorted.length) {
+        nutSummaryEl.textContent = 'まだ食事記録がありません。今日の分から目安で入れてみましょう。';
+      } else {
+        const nowMs = new Date(todayStr() + 'T00:00:00').getTime();
+        const last7 = nutSorted.filter(n => {
+          const ms = new Date(n.date + 'T00:00:00').getTime();
+          return ms <= nowMs && (nowMs - ms) <= 6 * 86400000;
+        });
+        const kcalList = last7.filter(n => n.kcal != null);
+        const proList = last7.filter(n => n.protein != null);
+        const avgKcal = kcalList.length ? Math.round(kcalList.reduce((a, n) => a + n.kcal, 0) / kcalList.length) : null;
+        const avgPro = proList.length ? Math.round(proList.reduce((a, n) => a + n.protein, 0) / proList.length) : null;
+        const alcDays = last7.filter(n => n.alcohol).length;
+        nutSummaryEl.textContent = `直近7日（記録${last7.length}日）：平均 ${avgKcal != null ? avgKcal + 'kcal' : '—'}／たんぱく質 ${avgPro != null ? avgPro + 'g' : '—'}／飲酒 ${alcDays}日`;
+      }
+    }
+    const nutListEl = document.getElementById('nutritionList');
+    if (nutListEl) {
+      nutListEl.innerHTML = nutSorted.slice(0, 7).map(n => `
+        <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-100 text-xs">
+          <div class="min-w-0 tabular-nums">
+            <span class="font-bold text-slate-800">${escapeHtml(n.date)}</span>
+            <span class="text-slate-600"> ${n.kcal != null ? n.kcal + 'kcal' : ''}${n.protein != null ? '／P' + n.protein + 'g' : ''}${n.alcohol ? '／🍺飲酒' : ''}${n.eatingOut ? '／外食' : ''}</span>
+            ${n.memo ? `<div class="text-[11px] text-slate-500 truncate">${escapeHtml(n.memo)}</div>` : ''}
+          </div>
+          <button type="button" data-nutrition-delete="${escapeHtml(n.date)}" class="shrink-0 px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-600 hover:text-rose-700 text-[11px] font-bold transition">削除</button>
+        </div>
+      `).join('');
+    }
+
     // 履歴一覧
     const histEl = document.getElementById('workoutHistoryList');
     document.getElementById('historyCountBadge').textContent = `${state.sessions.length}件`;
@@ -3048,7 +3222,10 @@ ${catalogLines}
               <div class="text-[11px] text-slate-500 mt-0.5 tabular-nums">${escapeHtml(s.date)}｜${escapeHtml(detail)}</div>
               ${(!s.isCardio && (s.volume > 0 || s.estimated1RM > 0)) ? `<div class="text-[10px] text-emerald-700 font-semibold mt-0.5 tabular-nums">総量 ${s.volume || 0}kg${s.estimated1RM > 0 ? ` ・ 推定1RM ${s.estimated1RM}kg` : ''}</div>` : ''}
             </div>
-            <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold ${rb.cls}">${rb.text}</span>
+            <div class="shrink-0 flex flex-col items-end gap-1">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${rb.cls}">${rb.text}</span>
+              <button type="button" data-session-delete="${escapeHtml(s.id)}" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-rose-100 text-slate-500 hover:text-rose-700 text-[10px] font-bold transition">削除</button>
+            </div>
           </div>
         `;
       }).join('');
@@ -3527,12 +3704,24 @@ ${catalogLines}
       showToast('体重を正しく入力してください');
       return;
     }
+    if (bf != null && (Number.isNaN(bf) || bf < 3 || bf > 60)) {
+      showToast('体脂肪率は3〜60%の範囲で入力してください');
+      return;
+    }
+    if (mm != null && (Number.isNaN(mm) || mm < 10 || mm > 80)) {
+      showToast('筋肉量の値を確認してください');
+      return;
+    }
+    if (mm != null && mm < 25 && !window.confirm(`筋肉量 ${mm}kg はかなり小さな値です。体組成計の「骨格筋量」など別の項目ではないですか？このまま保存しますか？`)) {
+      return;
+    }
     const t = todayStr();
     const entry = {
       date: t,
       weight: Number(w.toFixed(1)),
       bodyFat: (bf != null && !Number.isNaN(bf)) ? Number(bf.toFixed(1)) : null,
       muscleMass: (mm != null && !Number.isNaN(mm)) ? Number(mm.toFixed(1)) : null,
+      timing: document.getElementById('weightTimingSelect').value || 'pre',
       memo
     };
     const idx = state.weights.findIndex(item => item.date === t);
@@ -3542,6 +3731,65 @@ ${catalogLines}
     saveState();
     renderProgressView();
     showToast(`体重 ${entry.weight.toFixed(1)}kg を保存しました！`);
+  });
+
+  // 食事の簡易記録 保存／削除
+  document.getElementById('saveNutritionBtn').addEventListener('click', () => {
+    const date = document.getElementById('nutritionDateInput').value || todayStr();
+    const kcalRaw = document.getElementById('nutritionKcalInput').value.trim();
+    const proRaw = document.getElementById('nutritionProteinInput').value.trim();
+    const kcal = kcalRaw ? Number(kcalRaw) : null;
+    const protein = proRaw ? Number(proRaw) : null;
+    if (kcal == null && protein == null) {
+      showToast('カロリーかたんぱく質のどちらかは入力してください');
+      return;
+    }
+    if ((kcal != null && (Number.isNaN(kcal) || kcal < 0 || kcal > 10000)) ||
+        (protein != null && (Number.isNaN(protein) || protein < 0 || protein > 400))) {
+      showToast('食事の数値を確認してください');
+      return;
+    }
+    const entry = {
+      date,
+      kcal: kcal != null ? Math.round(kcal) : null,
+      protein: protein != null ? Math.round(protein) : null,
+      alcohol: document.getElementById('nutritionAlcoholCheckbox').checked,
+      eatingOut: document.getElementById('nutritionEatingOutCheckbox').checked,
+      memo: document.getElementById('nutritionMemoInput').value.trim()
+    };
+    if (!Array.isArray(state.nutritionLogs)) state.nutritionLogs = [];
+    const idx = state.nutritionLogs.findIndex(n => n.date === date);
+    if (idx >= 0) state.nutritionLogs[idx] = entry;
+    else state.nutritionLogs.push(entry);
+    document.getElementById('nutritionMemoInput').value = '';
+    saveState();
+    renderProgressView();
+    showToast(`${date} の食事を保存しました！`);
+  });
+
+  document.getElementById('nutritionList').addEventListener('click', e => {
+    const btn = e.target.closest('[data-nutrition-delete]');
+    if (!btn) return;
+    const date = btn.dataset.nutritionDelete;
+    if (!window.confirm(`${date} の食事記録を削除しますか？`)) return;
+    state.nutritionLogs = (state.nutritionLogs || []).filter(n => n.date !== date);
+    saveState();
+    renderProgressView();
+    showToast('食事記録を削除しました');
+  });
+
+  // トレーニング履歴の削除
+  document.getElementById('workoutHistoryList').addEventListener('click', e => {
+    const btn = e.target.closest('[data-session-delete]');
+    if (!btn) return;
+    const target = state.sessions.find(s => String(s.id) === btn.dataset.sessionDelete);
+    if (!target) return;
+    if (!window.confirm(`${target.date} の「${target.name}」の記録を削除しますか？`)) return;
+    state.sessions = state.sessions.filter(s => String(s.id) !== btn.dataset.sessionDelete);
+    saveState();
+    renderProgressView();
+    renderWorkoutView();
+    showToast('記録を削除しました');
   });
 
   // 設定タブ操作
@@ -3689,6 +3937,33 @@ ${catalogLines}
     updateTimerUI();
   });
 
+  // 過去の重複記録の整理（同日・同種目は最後の保存を残す）
+  document.getElementById('cleanupDuplicatesBtn').addEventListener('click', () => {
+    const seen = new Set();
+    const keptReversed = [];
+    let removed = 0;
+    for (let i = state.sessions.length - 1; i >= 0; i--) {
+      const s = state.sessions[i];
+      const key = `${s.date}::${s.exerciseId}`;
+      if (seen.has(key)) {
+        removed++;
+      } else {
+        seen.add(key);
+        keptReversed.push(s);
+      }
+    }
+    if (!removed) {
+      showToast('重複記録はありませんでした');
+      return;
+    }
+    if (!window.confirm(`同日・同種目の重複が ${removed}件 あります。最後に保存した記録だけ残して整理しますか？`)) return;
+    state.sessions = keptReversed.reverse();
+    saveState();
+    renderProgressView();
+    renderWorkoutView();
+    showToast(`重複記録 ${removed}件 を整理しました`);
+  });
+
   // JSON書き出し / 読み込み（v1・v2両対応） / リセット
   document.getElementById('exportJsonBtn').addEventListener('click', () => {
     // APIキー／トークンを含まない形で書き出す
@@ -3784,7 +4059,8 @@ ${catalogLines}
     buildGeminiPromptText,
     buildSanitizedPayload,
     encodeBase64Utf8,
-    decodeBase64Utf8
+    decodeBase64Utf8,
+    computeDietMetrics
   };
 
   // 初回描画
