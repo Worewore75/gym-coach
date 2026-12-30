@@ -425,6 +425,56 @@
         </button>
       </div>
 
+      <!-- きなこ連携（プライベートGitHub同期） -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-emerald-200 space-y-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">🐱 きなこ連携（GitHub自動同期）</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
+            記録を<strong>プライベート</strong>なGitHubリポジトリへ自動保存し、きなこが分析できるようにします。
+            同期データにはGemini APIキーとGitHubトークンは含まれません。トークンはこのブラウザ内にのみ保存されます。
+            公開リポジトリには絶対に同期しないでください。
+          </p>
+          <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">
+            初回だけ、GitHubで <strong>Fine-grained personal access token</strong> を作成し、対象をデータ用リポジトリだけに限定して、
+            Repository permissions の <strong>Contents を Read and write</strong> にしてください。
+            <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer" class="text-emerald-700 underline font-semibold">トークン作成ページ ↗</a>
+          </p>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div>
+            <label for="syncOwnerInput" class="block text-xs font-semibold text-slate-600 mb-1">GitHubユーザー名</label>
+            <input type="text" id="syncOwnerInput" autocomplete="off" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label for="syncRepoInput" class="block text-xs font-semibold text-slate-600 mb-1">データ用リポジトリ</label>
+            <input type="text" id="syncRepoInput" autocomplete="off" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label for="syncBranchInput" class="block text-xs font-semibold text-slate-600 mb-1">ブランチ</label>
+            <input type="text" id="syncBranchInput" autocomplete="off" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+          <div>
+            <label for="syncPathInput" class="block text-xs font-semibold text-slate-600 mb-1">ファイルパス</label>
+            <input type="text" id="syncPathInput" autocomplete="off" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          </div>
+        </div>
+        <div>
+          <label for="syncTokenInput" class="block text-xs font-semibold text-slate-600 mb-1">GitHubトークン（このブラウザ内にのみ保存）</label>
+          <input type="password" id="syncTokenInput" placeholder="github_pat_..." autocomplete="off" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+        </div>
+        <label class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+          <input type="checkbox" id="syncAutoCheckbox" class="w-4 h-4 accent-emerald-600">
+          記録を保存したら自動で同期する
+        </label>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="saveSyncSettingsBtn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">同期設定を保存</button>
+          <button type="button" id="syncNowBtn" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition">今すぐ同期する</button>
+          <button type="button" id="pullSyncBtn" class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">GitHubから復元する</button>
+          <button type="button" id="clearSyncTokenBtn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">トークンを削除</button>
+        </div>
+        <p id="syncStatusText" class="text-[11px] text-slate-500 leading-relaxed">未設定です。</p>
+      </div>
+
       <!-- Gemini API設定（任意） -->
       <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-3">
         <div>
@@ -1339,6 +1389,16 @@
       geminiSettings: {
         apiKey: '',
         model: 'gemini-2.5-flash'
+      },
+      syncSettings: {
+        owner: 'Worewore75',
+        repo: 'gym-coach-data',
+        branch: 'main',
+        path: 'training-data.json',
+        token: '',
+        autoSync: true,
+        lastSyncedAt: '',
+        lastSyncStatus: ''
       }
     };
   }
@@ -1458,6 +1518,15 @@
     if (!['gemini-2.5-flash', 'gemini-2.5-pro'].includes(geminiSettings.model)) {
       geminiSettings.model = 'gemini-2.5-flash';
     }
+    const syncSettings = Object.assign({}, base.syncSettings, parsed.syncSettings || {});
+    syncSettings.owner = String(syncSettings.owner || base.syncSettings.owner).trim();
+    syncSettings.repo = String(syncSettings.repo || base.syncSettings.repo).trim();
+    syncSettings.branch = String(syncSettings.branch || 'main').trim();
+    syncSettings.path = String(syncSettings.path || 'training-data.json').trim().replace(/^\/+/, '');
+    syncSettings.token = String(syncSettings.token || '');
+    syncSettings.autoSync = syncSettings.autoSync !== false;
+    syncSettings.lastSyncedAt = String(syncSettings.lastSyncedAt || '');
+    syncSettings.lastSyncStatus = String(syncSettings.lastSyncStatus || '');
 
     return {
       profile,
@@ -1469,7 +1538,8 @@
       weights: Array.isArray(parsed.weights) && parsed.weights.length ? parsed.weights : base.weights,
       saunaLogs: Array.isArray(parsed.saunaLogs) ? parsed.saunaLogs : [],
       favoriteVideos: (parsed.favoriteVideos && typeof parsed.favoriteVideos === 'object') ? parsed.favoriteVideos : {},
-      geminiSettings
+      geminiSettings,
+      syncSettings
     };
   }
 
@@ -1496,6 +1566,194 @@
       localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state));
     } catch (e) {
       // ストレージ制限環境では無視
+    }
+    scheduleAutoSync();
+  }
+
+  // ==================== きなこ連携：プライベートGitHub同期 ====================
+  // 同期・書き出し用データ。秘密情報（Gemini APIキー／GitHubトークン）は必ず除外する。
+  function buildSanitizedPayload() {
+    const payload = JSON.parse(JSON.stringify(state));
+    if (payload.geminiSettings) delete payload.geminiSettings.apiKey;
+    if (payload.syncSettings) {
+      delete payload.syncSettings.token;
+      delete payload.syncSettings.lastSyncedAt;
+      delete payload.syncSettings.lastSyncStatus;
+    }
+    payload.version = 2;
+    payload.source = 'gym-coach';
+    payload.exportedAt = new Date().toISOString();
+    return payload;
+  }
+
+  function sanitizedPayloadHash(payload) {
+    const copy = Object.assign({}, payload);
+    delete copy.exportedAt;
+    return JSON.stringify(copy);
+  }
+
+  function encodeBase64Utf8(text) {
+    const bytes = new TextEncoder().encode(text);
+    let binary = '';
+    bytes.forEach(b => { binary += String.fromCharCode(b); });
+    return btoa(binary);
+  }
+
+  function decodeBase64Utf8(base64) {
+    const binary = atob(String(base64 || '').replace(/\s/g, ''));
+    const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+
+  let syncTimer = null;
+  let syncInFlight = false;
+  let lastSyncedPayloadHash = '';
+
+  function updateSyncStatusUI() {
+    const el = document.getElementById('syncStatusText');
+    if (!el || !state.syncSettings) return;
+    const s = state.syncSettings;
+    if (!s.token) {
+      el.textContent = '未設定です。トークンを入れて「同期設定を保存」→「今すぐ同期する」を押してください。';
+      return;
+    }
+    const last = s.lastSyncedAt ? `最終同期: ${new Date(s.lastSyncedAt).toLocaleString('ja-JP')}` : 'まだ同期していません';
+    el.textContent = `${s.owner}/${s.repo} の ${s.path} へ同期します。${last}${s.lastSyncStatus ? `｜${s.lastSyncStatus}` : ''}`;
+  }
+
+  function scheduleAutoSync() {
+    if (!state.syncSettings || !state.syncSettings.autoSync || !state.syncSettings.token) return;
+    if (sanitizedPayloadHash(buildSanitizedPayload()) === lastSyncedPayloadHash) return;
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => { syncToGitHub({ manual: false }); }, 5000);
+  }
+
+  function githubContentsUrl(s) {
+    const path = s.path.split('/').map(encodeURIComponent).join('/');
+    return `https://api.github.com/repos/${encodeURIComponent(s.owner)}/${encodeURIComponent(s.repo)}/contents/${path}`;
+  }
+
+  async function githubApi(url, options) {
+    const res = await fetch(url, Object.assign({}, options, {
+      headers: Object.assign({
+        'Accept': 'application/vnd.github+json',
+        'Authorization': `Bearer ${state.syncSettings.token}`,
+        'X-GitHub-Api-Version': '2022-11-28'
+      }, (options && options.headers) || {})
+    }));
+    return res;
+  }
+
+  async function githubErrorMessage(res) {
+    let detail = '';
+    try {
+      const body = await res.json();
+      detail = body && body.message ? `: ${body.message}` : '';
+    } catch (e) { /* ignore */ }
+    if (res.status === 401 || res.status === 403) return `トークンの権限を確認してください（${res.status}${detail}）`;
+    if (res.status === 404) return `リポジトリまたはファイルが見つかりません。リポジトリ名と、トークンの対象リポジトリを確認してください（404${detail}）`;
+    return `GitHub同期に失敗しました（${res.status}${detail}）`;
+  }
+
+  async function syncToGitHub(opts) {
+    const manual = Boolean(opts && opts.manual);
+    const s = state.syncSettings;
+    if (!s || !s.token) {
+      if (manual) showToast('先にGitHubトークンを設定してください');
+      return false;
+    }
+    if (!s.owner || !s.repo || !s.path) {
+      if (manual) showToast('同期先の設定が不足しています');
+      return false;
+    }
+    if (syncInFlight) return false;
+    const payload = buildSanitizedPayload();
+    const hash = sanitizedPayloadHash(payload);
+    if (!manual && hash === lastSyncedPayloadHash) return true;
+    syncInFlight = true;
+    try {
+      const url = githubContentsUrl(s);
+      let lastError = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const getRes = await githubApi(`${url}?ref=${encodeURIComponent(s.branch)}`, { method: 'GET' });
+        let sha = null;
+        if (getRes.ok) {
+          const existing = await getRes.json();
+          sha = existing.sha || null;
+        } else if (getRes.status !== 404) {
+          throw new Error(await githubErrorMessage(getRes));
+        }
+        const putBody = {
+          message: `Sync training data ${todayStr()}`,
+          content: encodeBase64Utf8(JSON.stringify(payload, null, 2)),
+          branch: s.branch
+        };
+        if (sha) putBody.sha = sha;
+        const putRes = await githubApi(url, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(putBody)
+        });
+        if (putRes.ok) {
+          lastSyncedPayloadHash = hash;
+          s.lastSyncedAt = new Date().toISOString();
+          s.lastSyncStatus = '同期成功';
+          try { localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state)); } catch (e) { /* ignore */ }
+          updateSyncStatusUI();
+          if (manual) showToast('きなこ連携：GitHubへ同期しました🐱');
+          return true;
+        }
+        lastError = new Error(await githubErrorMessage(putRes));
+        if (putRes.status !== 409 && putRes.status !== 422) throw lastError;
+        // 競合時は最新のshaを取り直して1回だけ再試行する
+      }
+      throw lastError || new Error('GitHub同期に失敗しました');
+    } catch (e) {
+      s.lastSyncStatus = `同期失敗: ${e.message || e}`;
+      try { localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state)); } catch (err) { /* ignore */ }
+      updateSyncStatusUI();
+      if (manual) showToast(s.lastSyncStatus);
+      return false;
+    } finally {
+      syncInFlight = false;
+    }
+  }
+
+  async function pullFromGitHub() {
+    const s = state.syncSettings;
+    if (!s || !s.token) {
+      showToast('先にGitHubトークンを設定してください');
+      return false;
+    }
+    if (!window.confirm('GitHub上の記録で、このブラウザの記録を上書きします。よろしいですか？')) return false;
+    try {
+      const res = await githubApi(`${githubContentsUrl(s)}?ref=${encodeURIComponent(s.branch)}`, { method: 'GET' });
+      if (!res.ok) throw new Error(await githubErrorMessage(res));
+      const file = await res.json();
+      const parsed = JSON.parse(decodeBase64Utf8(file.content));
+      const prevGeminiKey = state.geminiSettings ? state.geminiSettings.apiKey : '';
+      const prevSync = Object.assign({}, state.syncSettings);
+      state = normalizeV2State(parsed);
+      // 秘密情報は同期データに含まれないため、このブラウザの設定を維持する
+      if (prevGeminiKey) state.geminiSettings.apiKey = prevGeminiKey;
+      state.syncSettings = Object.assign({}, state.syncSettings, prevSync);
+      state.syncSettings.lastSyncedAt = new Date().toISOString();
+      state.syncSettings.lastSyncStatus = 'GitHubから復元済み';
+      lastSyncedPayloadHash = sanitizedPayloadHash(buildSanitizedPayload());
+      try { localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state)); } catch (e) { /* ignore */ }
+      draftPlanConfig = {
+        daysPerWeek: state.weekPlan.daysPerWeek || 3,
+        minutesPerSession: state.weekPlan.minutesPerSession || 55,
+        focus: state.weekPlan.focus || 'balance'
+      };
+      renderHeader();
+      renderWorkoutView();
+      renderSettingsView();
+      showToast('GitHubから記録を復元しました🐱');
+      return true;
+    } catch (e) {
+      showToast(`復元に失敗しました: ${e.message || e}`);
+      return false;
     }
   }
 
@@ -2805,6 +3063,13 @@ ${catalogLines}
     document.getElementById('profileDefaultMinInput').value = state.profile.defaultMinutes;
     document.getElementById('geminiApiKeyInput').value = state.geminiSettings.apiKey || '';
     document.getElementById('geminiModelSelect').value = state.geminiSettings.model || 'gemini-2.5-flash';
+    document.getElementById('syncOwnerInput').value = state.syncSettings.owner || '';
+    document.getElementById('syncRepoInput').value = state.syncSettings.repo || '';
+    document.getElementById('syncBranchInput').value = state.syncSettings.branch || 'main';
+    document.getElementById('syncPathInput').value = state.syncSettings.path || 'training-data.json';
+    document.getElementById('syncTokenInput').value = state.syncSettings.token || '';
+    document.getElementById('syncAutoCheckbox').checked = state.syncSettings.autoSync !== false;
+    updateSyncStatusUI();
 
     // マシン図鑑
     const catalogEl = document.getElementById('gymMachineCatalog');
@@ -3044,7 +3309,14 @@ ${catalogLines}
         volume,
         memo: ''
       };
-      state.sessions.push(newSession);
+      // 同じ日に同じ種目を保存し直した場合は、重複追加せず上書きする
+      const existingIdx = state.sessions.findIndex(s => s.date === newSession.date && s.exerciseId === newSession.exerciseId);
+      if (existingIdx >= 0) {
+        newSession.id = state.sessions[existingIdx].id;
+        state.sessions[existingIdx] = newSession;
+      } else {
+        state.sessions.push(newSession);
+      }
 
       // 通常モード時のみ、次回ターゲットをダブルプログレッションで自動計算して更新提案
       if (state.dayMode === 'normal') {
@@ -3301,6 +3573,45 @@ ${catalogLines}
     showToast('APIキーを削除しました');
   });
 
+  // きなこ連携（GitHub同期）設定
+  function readSyncSettingsFromForm() {
+    state.syncSettings.owner = document.getElementById('syncOwnerInput').value.trim();
+    state.syncSettings.repo = document.getElementById('syncRepoInput').value.trim();
+    state.syncSettings.branch = document.getElementById('syncBranchInput').value.trim() || 'main';
+    state.syncSettings.path = document.getElementById('syncPathInput').value.trim().replace(/^\/+/, '') || 'training-data.json';
+    state.syncSettings.token = document.getElementById('syncTokenInput').value.trim();
+    state.syncSettings.autoSync = document.getElementById('syncAutoCheckbox').checked;
+  }
+
+  document.getElementById('saveSyncSettingsBtn').addEventListener('click', () => {
+    readSyncSettingsFromForm();
+    lastSyncedPayloadHash = '';
+    saveState();
+    updateSyncStatusUI();
+    showToast(state.syncSettings.token ? '同期設定を保存しました。「今すぐ同期する」で確認してください' : '同期設定を保存しました（トークン未設定）');
+  });
+
+  document.getElementById('syncNowBtn').addEventListener('click', async () => {
+    readSyncSettingsFromForm();
+    try { localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state)); } catch (e) { /* ignore */ }
+    await syncToGitHub({ manual: true });
+  });
+
+  document.getElementById('pullSyncBtn').addEventListener('click', async () => {
+    readSyncSettingsFromForm();
+    try { localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state)); } catch (e) { /* ignore */ }
+    await pullFromGitHub();
+  });
+
+  document.getElementById('clearSyncTokenBtn').addEventListener('click', () => {
+    state.syncSettings.token = '';
+    document.getElementById('syncTokenInput').value = '';
+    if (syncTimer) clearTimeout(syncTimer);
+    try { localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state)); } catch (e) { /* ignore */ }
+    updateSyncStatusUI();
+    showToast('GitHubトークンを削除しました');
+  });
+
   document.getElementById('gymMachineCatalog').addEventListener('click', e => {
     const btn = e.target.closest('[data-machine-card]');
     if (!btn) return;
@@ -3380,7 +3691,8 @@ ${catalogLines}
 
   // JSON書き出し / 読み込み（v1・v2両対応） / リセット
   document.getElementById('exportJsonBtn').addEventListener('click', () => {
-    const payload = Object.assign({ version: 2 }, state);
+    // APIキー／トークンを含まない形で書き出す
+    const payload = buildSanitizedPayload();
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -3401,6 +3713,8 @@ ${catalogLines}
       try {
         const parsed = JSON.parse(String(reader.result));
         if (!parsed || typeof parsed !== 'object') throw new Error('invalid');
+        const prevGeminiKey = state.geminiSettings ? state.geminiSettings.apiKey : '';
+        const prevSync = Object.assign({}, state.syncSettings);
         // v1形式判定
         if (parsed.customTargets && !parsed.weekPlan) {
           state = migrateV1ToV2(parsed);
@@ -3408,6 +3722,11 @@ ${catalogLines}
         } else {
           state = normalizeV2State(parsed);
           showToast('バックアップから復元しました！');
+        }
+        // 書き出しJSONには秘密情報が含まれないため、このブラウザの設定を維持する
+        if (prevGeminiKey && !state.geminiSettings.apiKey) state.geminiSettings.apiKey = prevGeminiKey;
+        if (prevSync.token && !state.syncSettings.token) {
+          state.syncSettings = Object.assign({}, state.syncSettings, prevSync);
         }
         draftPlanConfig = {
           daysPerWeek: state.weekPlan.daysPerWeek || 3,
@@ -3434,6 +3753,9 @@ ${catalogLines}
   });
   document.getElementById('confirmResetBtn').addEventListener('click', () => {
     state = defaultState();
+    // リセット直後の空データでGitHub上の記録を上書きしないよう、自動同期は止める
+    state.syncSettings.autoSync = false;
+    lastSyncedPayloadHash = '';
     draftPlanConfig = {
       daysPerWeek: state.weekPlan.daysPerWeek,
       minutesPerSession: state.weekPlan.minutesPerSession,
@@ -3459,7 +3781,10 @@ ${catalogLines}
     parseGeminiPlanResponse,
     extractYouTubeVideoId,
     calcEstimated1RM,
-    buildGeminiPromptText
+    buildGeminiPromptText,
+    buildSanitizedPayload,
+    encodeBase64Utf8,
+    decodeBase64Utf8
   };
 
   // 初回描画
@@ -3467,6 +3792,8 @@ ${catalogLines}
   renderWorkoutView();
   renderSettingsView();
   updateTimerUI();
+  // 前回同期できていなかった記録があれば、起動後に自動で同期する
+  scheduleAutoSync();
 })();
 </script>
 </body>
