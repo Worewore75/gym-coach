@@ -147,7 +147,7 @@
       <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 space-y-4">
         <div>
           <h3 class="text-base font-extrabold text-slate-900">① 来週の予定・コンディションを指定</h3>
-          <p class="text-xs text-slate-500 mt-0.5">週ごとに通える日数や時間を変えてOK。すぐ使うなら「プリセットで即組み替え」、個別最適化なら下のGemini連携へ。</p>
+          <p class="text-xs text-slate-500 mt-0.5">週ごとに通える日数や時間を変えてOK。すぐ使うなら「プリセットで即組み替え」、個別最適化なら下のうめ連携へ。</p>
         </div>
 
         <!-- 通える日数 -->
@@ -202,11 +202,31 @@
         </button>
       </div>
 
-      <!-- Geminiハイブリッド連携カード -->
+      <!-- うめ連携カード（週メニュー取り込み・標準） -->
       <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border-2 border-emerald-200 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-base font-extrabold text-slate-900">② Geminiハイブリッド連携</h3>
+            <h3 class="text-base font-extrabold text-slate-900">② うめ連携（週メニュー取り込み）</h3>
+            <p class="text-xs text-slate-600 mt-0.5">うめが記録をもとに作った翌週メニュー（<code>weekly-menu.json</code>）を、同期用プライベートリポジトリから取り込みます。<strong>Gemini APIキーは不要</strong>です。</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">標準</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="fetchUmeMenuBtn" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold transition">
+            🐶 うめの週メニューを取り込む
+          </button>
+          <p class="text-[11px] text-slate-500">取り込む前に内容を確認できます。今のメニューは、確認して「このメニューに切り替える」を押すまで変わりません。</p>
+        </div>
+        <div id="umeMenuPreview" class="hidden space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3"></div>
+        <p id="umeMenuStatusText" class="text-[11px] text-slate-500 leading-relaxed"></p>
+
+        <!-- Gemini連携（任意・格下げ） -->
+        <details class="pt-2 border-t border-slate-100">
+          <summary class="text-xs font-bold text-slate-500 cursor-pointer">その他の方法：Gemini連携（任意）</summary>
+          <div class="space-y-4 pt-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-700">Geminiハイブリッド連携</h3>
             <p class="text-xs text-slate-600 mt-0.5">実績＋体組成＋予定を渡し、<strong>おすすめやり方に連動した動画検索クエリ付き</strong>で翌週メニューを組み立てます。</p>
           </div>
           <span id="geminiModeStatusBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">チャット連携モード</span>
@@ -255,6 +275,8 @@
             </button>
           </div>
         </div>
+          </div>
+        </details>
       </div>
 
       <!-- 種目別・次回負荷の自動計算プレビュー -->
@@ -479,9 +501,9 @@
       <!-- きなこ連携（プライベートGitHub同期） -->
       <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-emerald-200 space-y-3">
         <div>
-          <h3 class="text-base font-extrabold text-slate-900">🐱 きなこ連携（GitHub自動同期）</h3>
+          <h3 class="text-base font-extrabold text-slate-900">🐶 うめ連携（GitHub自動同期）</h3>
           <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">
-            記録を<strong>プライベート</strong>なGitHubリポジトリへ自動保存し、きなこが分析できるようにします。
+            記録を<strong>プライベート</strong>なGitHubリポジトリへ自動保存し、うめが分析し、週メニュー（weekly-menu.json）を作成できるようにします。
             同期データにはGemini APIキーとGitHubトークンは含まれません。トークンはこのブラウザ内にのみ保存されます。
             公開リポジトリには絶対に同期しないでください。
           </p>
@@ -1519,7 +1541,7 @@
 
     const noteObj = notes || {};
     return {
-      weekId: getWeekId(),
+      weekId: meta.weekId || getWeekId(),
       source: 'preset',
       updatedAt: todayStr(),
       daysPerWeek: days,
@@ -1800,23 +1822,23 @@
       let text;
       let cls = 'text-[10px] font-bold tabular-nums ';
       if (!s.token) {
-        text = '🐱 同期未設定';
+        text = '🐶 同期未設定';
         cls += 'text-slate-300';
       } else if (syncInFlight) {
-        text = '🐱 同期中…';
+        text = '🐶 同期中…';
         cls += 'text-sky-300';
       } else if (s.lastSyncStatus && s.lastSyncStatus.includes('失敗')) {
         text = '⚠️ 未同期（設定を確認）';
         cls += 'text-rose-300';
       } else if (!s.autoSync) {
-        text = '🐱 手動同期のみ';
+        text = '🐶 手動同期のみ';
         cls += 'text-amber-300';
       } else if (lastSyncedPayloadHash && sanitizedPayloadHash(buildSanitizedPayload()) === lastSyncedPayloadHash) {
         const t = s.lastSyncedAt ? new Date(s.lastSyncedAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }) : '';
-        text = `🐱 同期済み ${t}`;
+        text = `🐶 同期済み ${t}`;
         cls += 'text-emerald-300';
       } else {
-        text = '🐱 同期待ち…';
+        text = '🐶 同期待ち…';
         cls += 'text-amber-300';
       }
       badge.textContent = text;
@@ -1840,9 +1862,16 @@
     syncTimer = setTimeout(() => { syncToGitHub({ manual: false }); }, 5000);
   }
 
-  function githubContentsUrl(s) {
-    const path = s.path.split('/').map(encodeURIComponent).join('/');
+  function githubContentsUrl(s, filePath) {
+    const path = String(filePath || s.path).split('/').map(encodeURIComponent).join('/');
     return `https://api.github.com/repos/${encodeURIComponent(s.owner)}/${encodeURIComponent(s.repo)}/contents/${path}`;
+  }
+
+  // うめ生成メニューは同期ファイルと同じフォルダの weekly-menu.json に置く
+  function weeklyMenuPath(s) {
+    const parts = String(s.path || 'training-data.json').split('/').filter(Boolean);
+    parts[parts.length - 1] = 'weekly-menu.json';
+    return parts.join('/');
   }
 
   async function githubApi(url, options) {
@@ -1913,7 +1942,7 @@
           s.lastSyncStatus = '同期成功';
           try { localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state)); } catch (e) { /* ignore */ }
           updateSyncStatusUI();
-          if (manual) showToast('きなこ連携：GitHubへ同期しました🐱');
+          if (manual) showToast('うめ連携：GitHubへ同期しました🐶');
           return true;
         }
         lastError = new Error(await githubErrorMessage(putRes));
@@ -1963,7 +1992,7 @@
       renderHeader();
       renderWorkoutView();
       renderSettingsView();
-      showToast('GitHubから記録を復元しました🐱');
+      showToast('GitHubから記録を復元しました🐶');
       return true;
     } catch (e) {
       showToast(`復元に失敗しました: ${e.message || e}`);
@@ -2584,14 +2613,89 @@ ${catalogLines}
       focus: meta.focus || 'balance',
       golfScheduleNote: meta.golfScheduleNote || '',
       conditionNote: meta.conditionNote || '',
-      coachSummary: String(parsed.coachSummary || `Geminiがナベさん専用の週${days.length}日プランを作成しました！`),
+      coachSummary: String(parsed.coachSummary || `${meta.source === 'ume' ? 'うめ' : 'Gemini'}がナベさん専用の週${days.length}日プランを作成しました！`),
       coachFocusPoints: Array.isArray(parsed.coachFocusPoints) && parsed.coachFocusPoints.length
         ? parsed.coachFocusPoints.slice(0, 5).map(x => String(x))
         : ['各やり方の動画ボタンから、今回の狙いに合った解説動画を確認できます。'],
       days
     };
+    if (meta.weekStart) newPlan.weekStart = meta.weekStart;
+    if (meta.generatedAt) newPlan.generatedAt = meta.generatedAt;
 
     return { ok: true, plan: newPlan };
+  }
+
+  // ==================== うめ連携（weekly-menu.json 取り込み） ====================
+  // 形式: { generatedAt, weekStart(YYYY-MM-DD), source:'ume', coachSummary, coachFocusPoints,
+  //         daysPerWeek, minutesPerSession, focus, days:[{id,badge,title,desc,durationMin,exercises:[...]}] }
+  // days/exercises は Gemini 提案と同じ構造。取り込み前に厳しめに検証する。
+  function parseUmeWeeklyMenu(rawText) {
+    let parsed;
+    try {
+      parsed = JSON.parse(String(rawText || ''));
+    } catch (e) {
+      return { ok: false, error: 'weekly-menu.json をJSONとして読み取れませんでした。うめに再生成を頼んでください。' };
+    }
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.days) || parsed.days.length === 0) {
+      return { ok: false, error: 'weekly-menu.json に days（1日以上のメニュー）がありません。うめに再生成を頼んでください。' };
+    }
+    if (parsed.days.length > 7) {
+      return { ok: false, error: 'weekly-menu.json の日数が多すぎます（最大7日）。' };
+    }
+    const weekStart = String(parsed.weekStart || '');
+    if (weekStart && !/^\d{4}-\d{2}-\d{2}$/.test(weekStart)) {
+      return { ok: false, error: 'weekly-menu.json の weekStart（対象週の開始日）の形式が不正です。' };
+    }
+    for (const d of parsed.days) {
+      if (!d || !Array.isArray(d.exercises) || d.exercises.length === 0) {
+        return { ok: false, error: 'weekly-menu.json に種目のない日があります。うめに再生成を頼んでください。' };
+      }
+      for (const ex of d.exercises) {
+        if (!ex || !MACHINE_CATALOG[ex.machineKey]) {
+          return { ok: false, error: `weekly-menu.json に未知の種目（${ex && ex.machineKey ? ex.machineKey : '不明'}）が含まれています。` };
+        }
+      }
+    }
+    const res = parseGeminiPlanResponse(JSON.stringify(parsed), {
+      source: 'ume',
+      minutesPerSession: Number(parsed.minutesPerSession) || undefined,
+      focus: parsed.focus || 'balance',
+      weekStart: weekStart || undefined,
+      generatedAt: parsed.generatedAt ? String(parsed.generatedAt) : undefined
+    });
+    if (!res.ok) return res;
+    return { ok: true, plan: res.plan, generatedAt: parsed.generatedAt ? String(parsed.generatedAt) : '', weekStart };
+  }
+
+  async function fetchUmeWeeklyMenu() {
+    const s = state.syncSettings;
+    if (!s || !s.token) {
+      return { ok: false, error: '先に「設定」タブのうめ連携でGitHubトークンを設定してください。' };
+    }
+    if (!s.owner || !s.repo) {
+      return { ok: false, error: '同期先（ユーザー名・リポジトリ）の設定が不足しています。' };
+    }
+    const menuPath = weeklyMenuPath(s);
+    let res;
+    try {
+      res = await githubApi(`${githubContentsUrl(s, menuPath)}?ref=${encodeURIComponent(s.branch)}`, { method: 'GET' });
+    } catch (e) {
+      return { ok: false, error: '通信に失敗しました。電波の良い場所でもう一度お試しください。' };
+    }
+    if (res.status === 404) {
+      return { ok: false, error: `うめの週メニュー（${menuPath}）がまだありません。うめに「来週のメニューを作って」と頼んでください。` };
+    }
+    if (!res.ok) {
+      return { ok: false, error: await githubErrorMessage(res) };
+    }
+    let text;
+    try {
+      const file = await res.json();
+      text = decodeBase64Utf8(file.content);
+    } catch (e) {
+      return { ok: false, error: 'weekly-menu.json の読み取りに失敗しました。' };
+    }
+    return parseUmeWeeklyMenu(text);
   }
 
   // ==================== アプリ状態 & UI変数 ====================
@@ -2873,7 +2977,8 @@ ${catalogLines}
     const sourceMap = {
       preset: { text: 'プリセット週プラン', cls: 'bg-emerald-100 text-emerald-800' },
       gemini_chat: { text: 'Geminiチャット提案', cls: 'bg-indigo-100 text-indigo-800' },
-      gemini_api: { text: 'Gemini API提案', cls: 'bg-purple-100 text-purple-800' }
+      gemini_api: { text: 'Gemini API提案', cls: 'bg-purple-100 text-purple-800' },
+      ume: { text: 'うめ提案', cls: 'bg-emerald-600 text-white' }
     };
     const srcInfo = sourceMap[plan.source] || sourceMap.preset;
     const srcBadge = document.getElementById('weekPlanSourceBadge');
@@ -3127,7 +3232,7 @@ ${catalogLines}
   // ==================== UI描画：TAB 2 AIコーチ・週計画 ====================
   function renderCoachView() {
     const plan = state.weekPlan;
-    const srcLabels = { preset: 'プリセット診断', gemini_chat: 'Geminiチャット提案', gemini_api: 'Gemini API提案' };
+    const srcLabels = { preset: 'プリセット診断', gemini_chat: 'Geminiチャット提案', gemini_api: 'Gemini API提案', ume: 'うめ提案' };
     document.getElementById('coachSummaryHeading').textContent = `週${plan.daysPerWeek}日・1回${plan.minutesPerSession}分の作戦`;
     document.getElementById('coachSummarySourceBadge').textContent = srcLabels[plan.source] || '自動診断';
     document.getElementById('coachSummaryText').textContent = plan.coachSummary || '';
@@ -3758,6 +3863,77 @@ ${catalogLines}
     saveState();
     renderCoachView();
     showToast(`週${state.weekPlan.daysPerWeek}日・${state.weekPlan.minutesPerSession}分のメニューに組み替えました！`);
+  });
+
+  // うめの週メニュー取り込み（取得→プレビュー→確認して切り替え）
+  let pendingUmeMenu = null;
+  function renderUmeMenuPreview(result) {
+    const box = document.getElementById('umeMenuPreview');
+    const plan = result.plan;
+    const genText = result.generatedAt ? new Date(result.generatedAt).toLocaleString('ja-JP') : '不明';
+    const weekText = result.weekStart ? `${result.weekStart} の週` : '対象週の指定なし';
+    const dayLines = plan.days.map(d => {
+      const names = d.exercises.filter(ex => !ex.isCardio).map(ex => ex.name).join('、');
+      const finish = d.exercises.filter(ex => ex.isCardio).map(ex => ex.name).join('、');
+      return `<li class="text-xs text-slate-700"><span class="font-bold">${escapeHtml(d.badge)} ${escapeHtml(d.title)}</span>（約${d.durationMin}分）<br>${escapeHtml(names)}${finish ? `<br><span class="text-slate-500">仕上げ（任意）: ${escapeHtml(finish)}</span>` : ''}</li>`;
+    }).join('');
+    box.innerHTML = `
+      <div class="text-xs font-extrabold text-emerald-900">うめの週メニュー（${escapeHtml(weekText)}・週${plan.days.length}日・1回約${plan.minutesPerSession}分）</div>
+      <p class="text-[11px] text-slate-500">生成日時: ${escapeHtml(genText)}｜今のメニュー（週${state.weekPlan.daysPerWeek}日）を上書きします。記録は消えません。</p>
+      ${plan.coachSummary ? `<p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(plan.coachSummary)}</p>` : ''}
+      <ul class="space-y-1.5">${dayLines}</ul>
+      <div class="flex flex-wrap gap-2 pt-1">
+        <button type="button" id="applyUmeMenuBtn" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold transition">このメニューに切り替える</button>
+        <button type="button" id="cancelUmeMenuBtn" class="px-3 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-semibold transition">やめる</button>
+      </div>`;
+    box.classList.remove('hidden');
+    document.getElementById('applyUmeMenuBtn').addEventListener('click', () => {
+      if (!pendingUmeMenu) return;
+      state.weekPlan = pendingUmeMenu.plan;
+      state.activeDayId = pendingUmeMenu.plan.days[0].id;
+      state.dayMode = 'normal';
+      draftPlanConfig = {
+        daysPerWeek: pendingUmeMenu.plan.daysPerWeek,
+        minutesPerSession: pendingUmeMenu.plan.minutesPerSession,
+        focus: pendingUmeMenu.plan.focus || 'balance'
+      };
+      pendingUmeMenu = null;
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      saveState();
+      switchTab('workout');
+      showToast(`うめの週メニュー（週${state.weekPlan.days.length}日）に切り替えました🐶`);
+    });
+    document.getElementById('cancelUmeMenuBtn').addEventListener('click', () => {
+      pendingUmeMenu = null;
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      document.getElementById('umeMenuStatusText').textContent = '取り込みをやめました。今のメニューのままです。';
+    });
+  }
+
+  document.getElementById('fetchUmeMenuBtn').addEventListener('click', async () => {
+    const btn = document.getElementById('fetchUmeMenuBtn');
+    const status = document.getElementById('umeMenuStatusText');
+    btn.disabled = true;
+    const origText = btn.textContent;
+    btn.textContent = '取得中...';
+    status.textContent = '';
+    try {
+      const result = await fetchUmeWeeklyMenu();
+      if (!result.ok) {
+        pendingUmeMenu = null;
+        status.textContent = result.error;
+        showToast(result.error);
+        return;
+      }
+      pendingUmeMenu = result;
+      renderUmeMenuPreview(result);
+      status.textContent = '内容を確認して、よければ「このメニューに切り替える」を押してください。';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = origText;
+    }
   });
 
   document.getElementById('copyGeminiPromptBtn').addEventListener('click', async () => {
