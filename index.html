@@ -1541,7 +1541,7 @@
 
     const noteObj = notes || {};
     return {
-      weekId: meta.weekId || getWeekId(),
+      weekId: getWeekId(),
       source: 'preset',
       updatedAt: todayStr(),
       daysPerWeek: days,
